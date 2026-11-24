@@ -18,9 +18,12 @@ real-user exposure or unattended operation.
 
 ## First-run checklist
 
-For any of the three Python examples, you'll need Python 3.12+ and the ACED
-source files. If you don't already have the source, either option below works
-without a GitHub account:
+Use Linux with Python 3.12+ for the three offline examples. CI validates them on
+Linux with Python 3.12 and 3.13. Native Windows Python cannot run these examples:
+ACED imports the Unix-only `fcntl` module before a fixture starts.
+
+If you don't already have the ACED source files, either option below works without
+a GitHub account:
 
 - **With Git:** clone the public repository over HTTPS and enter it:
 
@@ -67,10 +70,6 @@ new demonstration rather than recovering a previous example run.
   version, commit and redacted output for diagnosis. Do not remove assertions or
   alter stored state to obtain a pass. The [contribution guide](../CONTRIBUTING.md)
   explains safe bug reports; exclude credentials and runtime databases.
-
-On Windows, the virtual environment's interpreter is `.venv\Scripts\python.exe`
-instead of `.venv/bin/python`. The coding CLI runners initially target Linux;
-a portable fixture pass does not qualify a live runner on another platform.
 
 The browser demo has additional Node/build requirements, described in its
 [own setup](manager.md#offline-demonstration). It is optional for the core checks.

@@ -10,9 +10,9 @@ separate main experiment, decision, and a second cycle that receives the previou
 source and learning. Every agent and product record in this example is a
 deterministic fixture, so it needs no agent account or served product.
 
-From a source checkout with Python 3.12+, install the core and run. These commands
-use the POSIX virtual-environment path; see the [first-run checklist](../README.md#first-run-checklist)
-for prerequisites and the Windows interpreter path:
+On Linux with Python 3.12+, run these commands from the ACED source folder.
+See the [first-run checklist](../README.md#first-run-checklist) for setup and
+platform requirements:
 
 ```bash
 python -m venv .venv
