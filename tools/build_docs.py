@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/CiTRuS93/ACED"
 SITE_URL = "https://citrus93.github.io/ACED/"
+SEARCH_CONSOLE_FILE = Path("site_verification/google8a91cc0ef7589ec1.html")
 
 
 def stage_sources(destination: Path) -> None:
@@ -134,6 +135,8 @@ def main() -> None:
             f"User-agent: *\nAllow: /ACED/\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
         )
         (output / ".nojekyll").touch()
+        # Google verifies ownership by fetching this exact file at the project root.
+        (output / SEARCH_CONSOLE_FILE.name).write_bytes((ROOT / SEARCH_CONSOLE_FILE).read_bytes())
     else:
         for name in ("sitemap.xml", "sitemap.xml.gz"):
             (output / name).unlink(missing_ok=True)

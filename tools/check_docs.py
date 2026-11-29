@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import yaml
-from build_docs import REPOSITORY, SITE_URL
+from build_docs import REPOSITORY, SEARCH_CONSOLE_FILE, SITE_URL
 
 ROOT = Path(__file__).resolve().parents[1] / ".docs-preview"
 
@@ -88,7 +88,13 @@ def main() -> None:
     args = parser.parse_args()
     if args.production:
         ROOT = ROOT.parent / ".docs-site"
-    pages = {path: Page(path) for path in ROOT.rglob("*.html")}
+    verification = ROOT / SEARCH_CONSOLE_FILE.name
+    if args.production:
+        original = ROOT.parent / SEARCH_CONSOLE_FILE
+        assert verification.read_bytes() == original.read_bytes(), "Verification file must be exact"
+    else:
+        assert not verification.exists(), "Verification file must not be in the local preview"
+    pages = {path: Page(path) for path in ROOT.rglob("*.html") if path != verification}
     assert pages, "Build docs first"
     errors = check_problem_guide_metadata(ROOT, pages)
     homepage = pages[ROOT / "index.html"]
