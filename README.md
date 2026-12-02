@@ -5,30 +5,46 @@
 [Documentation website](https://citrus93.github.io/ACED/) ·
 [GitHub repository](https://github.com/CiTRuS93/ACED)
 
-An open-source Python framework for durable AI coding-agent workflows and product
-experiments. ACED implements the Continuous Data-Driven AI Development paradigm
-with verified evidence and human-controlled approvals.
+ACED is an open-source Python library that helps coding agents run product
+experiments. It records work before launch, waits for approvals and verified
+results, and carries the accepted code and lessons into the next experiment.
+ACED implements Continuous Data-Driven AI Development using your existing
+product tools and **Codex, Claude Code, Cursor, or OpenCode** per step.
 
 > Hypothesize → Implement → Experiment → Decide → Repeat
 
-ACED records each agent task before launch, waits for approvals and verified
-outcomes, and carries accepted source and learning into the next cycle. Use your
-existing product tools and choose **Codex, Claude Code, Cursor, or OpenCode** per step.
-
 **Development preview:** no production credentials, real-user exposure, or unattended
 operation are qualified. Fixture tests do not establish live integration safety.
+
+## Run product experiments with coding agents
+
+**[Run the Python-only example](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/synthetic-experiment.md)**
+
+See two simulated experiment cycles, with a separate canary and main
+experiment, and inspect what the second cycle learned from the first. On Linux,
+you need Python 3.12+ and a source checkout, but no Node, agent account,
+credentials, or product connection. The [first-run checklist](https://github.com/CiTRuS93/ACED/blob/main/docs/README.md#first-run-checklist)
+covers cloning or downloading the source ZIP.
+
+From the source folder:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python examples/synthetic_experiment.py
+```
+
+Look for `Completed: 2 cycles; 12 fixture tasks; 2 retained learning records`.
+This offline example uses deterministic fixtures, not live agents or a real
+product experiment. For a compact CLI check, run
+`.venv/bin/aced --database :memory: conformance`.
 
 ## Choose your first check
 
 - **A launch response was lost:** [recover the original task](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/resume-workflow.md) without launching it twice.
 - **An approval must survive a restart:** [preserve a pending approval](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/persist-approval.md) and recheck it with the host.
-- **You want the full loop:** [run the synthetic experiment](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/synthetic-experiment.md) and inspect retained learning.
-- **You prefer a browser:** try the offline manager demo below.
-
-The first three paths need only Python 3.12+ and a source checkout, with no Node,
-agent account or product connection. The [first-run checklist](https://github.com/CiTRuS93/ACED/blob/main/docs/README.md#first-run-checklist)
-has setup, expected results and common setup fixes. These checks use fixtures,
-not live agents or production evidence.
+- **You want to embed ACED:** see the [complete offline Python example](https://github.com/CiTRuS93/ACED/blob/main/docs/runtime.md#run-an-offline-example).
+- **You prefer a browser:** try the optional offline manager demo below.
 
 ## Try the offline demo
 
@@ -65,17 +81,6 @@ its in-memory state. Nothing is deployed and no product traffic is sent.
 
 The [manager guide](https://github.com/CiTRuS93/ACED/blob/main/docs/manager.md) also covers installing a built wheel, which
 includes the browser assets and does not need Node at runtime.
-
-For a terminal-only check, create the virtual environment above and install the
-core with `.venv/bin/python -m pip install -e .`. Run
-`.venv/bin/aced --database :memory: conformance`. Expected output:
-
-```json
-{"audit_valid":true,"cycles":2,"kind":"deterministic fixture","passed":true,"tasks":12}
-```
-
-The core has no runtime dependencies. Try the [complete offline Python example](https://github.com/CiTRuS93/ACED/blob/main/docs/runtime.md#run-an-offline-example)
-to see how the library is embedded. Linux is the initial platform for coding CLI runners.
 
 ## What it does
 
