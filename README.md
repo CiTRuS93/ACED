@@ -2,19 +2,9 @@
 
 **Agentic Continuous Experimentation and Development**
 
-[Documentation website](https://citrus93.github.io/ACED/) ·
-[GitHub repository](https://github.com/CiTRuS93/ACED)
-
 ACED is an open-source Python library that helps coding agents run product
 experiments. It records work before launch, waits for approvals and verified
 results, and carries the accepted code and lessons into the next experiment.
-ACED implements Continuous Data-Driven AI Development using your existing
-product tools and **Codex, Claude Code, Cursor, or OpenCode** per step.
-
-> Hypothesize → Implement → Experiment → Decide → Repeat
-
-**Development preview:** no production credentials, real-user exposure, or unattended
-operation are qualified. Fixture tests do not establish live integration safety.
 
 ## Run product experiments with coding agents
 
@@ -38,6 +28,17 @@ Look for `Completed: 2 cycles; 12 fixture tasks; 2 retained learning records`.
 This offline example uses deterministic fixtures, not live agents or a real
 product experiment. For a compact CLI check, run
 `.venv/bin/aced --database :memory: conformance`.
+
+> Hypothesize → Implement → Experiment → Decide → Repeat
+
+ACED implements Continuous Data-Driven AI Development using your existing
+product tools and **Codex, Claude Code, Cursor, or OpenCode** per step.
+
+**Development preview:** no production credentials, real-user exposure, or unattended
+operation are qualified. Fixture tests do not establish live integration safety.
+
+[Documentation website](https://citrus93.github.io/ACED/) ·
+[GitHub repository](https://github.com/CiTRuS93/ACED)
 
 ## Choose your first check
 
