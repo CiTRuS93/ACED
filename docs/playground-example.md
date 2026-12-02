@@ -16,11 +16,14 @@ is a development integration case study, not customer evidence or production
 qualification. It updates the earlier October 24 snapshot, which correctly
 reported that the main experiment was still running and no final result was known.
 
-The playground supplies the served shop, host integration, and synthetic browser
-traffic. It is not included in this repository. To explore the lifecycle locally,
-start with the included [offline manager demo](manager.md) or
-[offline Python example](runtime.md#run-an-offline-example). Those deterministic
-fixtures are separate from this recorded experiment.
+ACED, the embedded Python runtime, retained the experiment identity and deadline
+between coding-agent invocations. The playground host served the dummy storefront,
+recorded synthetic browser sessions, and supplied experiment controls and the
+readout. The playground is not included in this repository. To explore the lifecycle locally
+with just Python, start with the [two-cycle synthetic fixture](examples/synthetic-experiment.md).
+For a browser walkthrough, see the [offline manager demo](manager.md); for runtime
+composition, see the [offline Python example](runtime.md#run-an-offline-example).
+These deterministic examples are separate from this recorded experiment.
 
 ## The product hypothesis and checked change
 
@@ -57,10 +60,10 @@ confirming actual zero experiment allocation.
 | Disposition | A separately authorized disposition task promoted the exact measured release at October 27, 06:01:27.099279. |
 | Retained learning | At October 27, 06:04:14.836767, the coordinator recorded `completed`, accepted the candidate source, retained the learning, and selected `finish`. |
 
-The canary verdict concerns operational checks. The separate main experiment
-supplies the product-benefit result. Agent invocations yielded during exposure;
-the runtime retained the experiment identity and deadline through the wait.
-An agent did not need to keep a conversation running for three days.
+The 30-minute canary checked operational readiness. After the host confirmed
+zero canary allocation, the separate 72-hour A/B test measured conversion and
+checkout errors in a cohort that excluded canary participants. Agent invocations
+yielded during exposure; no agent had to keep a conversation running for three days.
 
 Zero here means the experimental allocation closed before readout. The later
 promotion made the candidate the shop's accepted release; it does not mean the
@@ -82,8 +85,9 @@ real shoppers or payments.
 | Sessions with a checkout error | 13,067 | 7,089 |
 | Checkout-error rate | 55.61% | 29.41% |
 
-The retained analysis reports a **24.95 percentage-point conversion increase**,
-with an approximate 95% interval of **23.82 to 26.05 percentage points**. The
+In this synthetic storefront experiment, the retained analysis reports a
+**24.95 percentage-point conversion increase**, with an approximate 95% interval
+of **23.82 to 26.05 percentage points**. The
 checkout-error difference is **−26.20 percentage points**, with an interval of
 **−27.46 to −25.03 percentage points**. These are differences in percentage points,
 not relative percentage changes.
