@@ -17,6 +17,16 @@ Choose one, check its expected output, then read its integration boundaries befo
 connecting a product. None of these checks qualifies production credentials,
 real-user exposure or unattended operation.
 
+## Explore a recorded A/B test
+
+In the [simulated store](playground-example.md), Codex finished its work
+before the host could report results. Explore the same synthetic experiment
+three ways, without installing ACED.
+
+- [Replay eight events](experiments/replay.md) and see what a delayed stop receipt changes.
+- [Check the timeline in Python](experiments/python-kit.md) and recompute two rates offline.
+- [Download the timeline figure](experiments/timeline.md) with exact UTC timestamps and a source citation.
+
 ## First-run checklist
 
 Use Linux with Python 3.12+ for the offline examples. CI validates them on

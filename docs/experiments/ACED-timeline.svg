@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" role="img" aria-labelledby="heading description">
+<title id="heading">When the 72-hour A/B test ended and when the result was ready</title>
+<desc id="description">Four events from ACED's synthetic storefront. The host recorded zero allocation 352.106 milliseconds after the deadline. It recorded the analysis 30 minutes and 13.362668 seconds after the deadline.</desc>
+<rect width="1440" height="900" fill="#f7f8f4"/>
+<rect width="1440" height="12" fill="#007164"/>
+<rect x="72" y="54" width="42" height="42" rx="10" fill="#102e3c"/>
+<path d="M80 85 92 64h4l12 21h-5L94 70 85 85z" fill="#78eccb"/>
+<circle cx="94" cy="82" r="3" fill="#ffc977"/>
+
+<text x="128" y="85" fill="#102e3c" font-family="Arial, 'Liberation Sans', sans-serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="-1">ACED</text>
+<text x="238" y="82" fill="#00695e" font-family="Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="700" text-anchor="start" letter-spacing="1.6">/    EXPERIMENT NOTES</text>
+<text x="1368" y="82" fill="#486372" font-family="Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="700" text-anchor="end" letter-spacing="1">SYNTHETIC STOREFRONT    /    27 OCT 2026</text>
+<text x="72" y="173" fill="#102e3c" font-family="Arial, 'Liberation Sans', sans-serif" font-size="63" font-weight="700" text-anchor="start" letter-spacing="-2.6">What happened after the 72-hour A/B test?</text>
+<text x="74" y="220" fill="#39576a" font-family="Arial, 'Liberation Sans', sans-serif" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">Codex changed the order of a product catalog. The host kept measuring while the agent was offline.</text>
+<rect x="72" y="265" width="1296" height="415" rx="21" fill="#102e3c"/>
+<path d="M123 375 V608" stroke="#538b91" stroke-width="3"/>
+<text x="168" y="315" fill="#afcfd3" font-family="Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.4">CHECKPOINT</text>
+<text x="754" y="315" fill="#afcfd3" font-family="Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.4">TIME IN UTC</text>
+<text x="1012" y="315" fill="#afcfd3" font-family="Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" text-anchor="start" letter-spacing="1.4">FROM DEADLINE</text>
+<circle cx="123" cy="375" r="13" fill="#102e3c"/><circle cx="123" cy="375" r="8" fill="#ffcb7e"/>
+<text x="168" y="372" fill="#f5fbff" font-family="Arial, 'Liberation Sans', sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">72-hour deadline</text>
+<text x="168" y="398" fill="#c7dce2" font-family="Arial, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">The planned exposure window ends.</text>
+<text x="754" y="381" fill="white" font-family="Consolas, 'Liberation Mono', monospace" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0">05:27:41.057222</text>
+<text x="1012" y="381" fill="#ffcb7e" font-family="Consolas, 'Liberation Mono', monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">0 s</text>
+<path d="M168 406 H1324" stroke="#315462" stroke-width="1"/>
+<circle cx="123" cy="453" r="13" fill="#102e3c"/><circle cx="123" cy="453" r="8" fill="#79ebcc"/>
+<text x="168" y="450" fill="#f5fbff" font-family="Arial, 'Liberation Sans', sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Zero allocation confirmed</text>
+<text x="168" y="476" fill="#c7dce2" font-family="Arial, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">The host records the stop receipt.</text>
+<text x="754" y="459" fill="white" font-family="Consolas, 'Liberation Mono', monospace" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0">05:27:41.409328</text>
+<text x="1012" y="459" fill="#79ebcc" font-family="Consolas, 'Liberation Mono', monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">+0.352106 s</text>
+<path d="M168 484 H1324" stroke="#315462" stroke-width="1"/>
+<circle cx="123" cy="531" r="13" fill="#102e3c"/><circle cx="123" cy="531" r="8" fill="#79ebcc"/>
+<text x="168" y="528" fill="#f5fbff" font-family="Arial, 'Liberation Sans', sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Outcome window closes</text>
+<text x="168" y="554" fill="#c7dce2" font-family="Arial, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">The last eligible outcomes are due.</text>
+<text x="754" y="537" fill="white" font-family="Consolas, 'Liberation Mono', monospace" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0">05:57:41.057222</text>
+<text x="1012" y="537" fill="#79ebcc" font-family="Consolas, 'Liberation Mono', monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">+30 min</text>
+<path d="M168 562 H1324" stroke="#315462" stroke-width="1"/>
+<circle cx="123" cy="609" r="13" fill="#102e3c"/><circle cx="123" cy="609" r="8" fill="#ffcb7e"/>
+<text x="168" y="606" fill="#f5fbff" font-family="Arial, 'Liberation Sans', sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Analysis recorded</text>
+<text x="168" y="632" fill="#c7dce2" font-family="Arial, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">The host retains the mature result.</text>
+<text x="754" y="615" fill="white" font-family="Consolas, 'Liberation Mono', monospace" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0">05:57:54.419890</text>
+<text x="1012" y="615" fill="#ffcb7e" font-family="Consolas, 'Liberation Mono', monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">+30 min 13.362668 s</text>
+<text x="73" y="740" fill="#102e3c" font-family="Arial, 'Liberation Sans', sans-serif" font-size="30" font-weight="700" text-anchor="start" letter-spacing="-0.5">The 30-minute outcome window began at the planned deadline.</text>
+<text x="74" y="779" fill="#39576a" font-family="Arial, 'Liberation Sans', sans-serif" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0">The 352.106 ms gap measures time to confirmation. It cannot establish extra exposure. Rows show event order only.</text>
+<path stroke="#c5d4d3" d="M72 812 H1368"/>
+<text x="73" y="852" fill="#00695e" font-family="Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0.5">SOURCE    /    ACED    ·    CYCLE 2</text>
+<a href="https://citrus93.github.io/ACED/docs/playground-example/">
+<text x="1367" y="852" fill="#00695e" font-family="Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="600" text-anchor="end" letter-spacing="0">https://citrus93.github.io/ACED/docs/playground-example/</text>
+</a></svg>

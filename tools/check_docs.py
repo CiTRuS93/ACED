@@ -67,6 +67,9 @@ def check_problem_guide_metadata(root: Path, pages: dict[Path, Page]) -> list[st
         "examples/run-continuation",
         "agent-clis",
         "playground-example",
+        "experiments/replay",
+        "experiments/python-kit",
+        "experiments/timeline",
     ):
         source = Path(__file__).resolve().parents[1] / f"docs/{name}.md"
         metadata = yaml.safe_load(source.read_text(encoding="utf-8").split("---", 2)[1])

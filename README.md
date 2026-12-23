@@ -47,6 +47,7 @@ operation are qualified. Fixture tests do not establish live integration safety.
 - **An approval must survive a restart:** [preserve a pending approval](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/persist-approval.md) and recheck it with the host.
 - **A new goal needs one previous result:** [pass context between coding agent runs](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/run-continuation.md) without replaying a chat.
 - **You want to embed ACED:** see the [complete offline Python example](https://github.com/CiTRuS93/ACED/blob/main/docs/runtime.md#run-an-offline-example).
+- **When can an agent read the result?** [Replay the 72-hour A/B test](https://citrus93.github.io/ACED/docs/experiments/replay/), [check the timing in Python](https://citrus93.github.io/ACED/docs/experiments/python-kit/) or [download the timeline](https://citrus93.github.io/ACED/docs/experiments/timeline/).
 - **You prefer a browser:** try the optional offline manager demo below.
 
 ## Try the offline demo

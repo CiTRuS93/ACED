@@ -1,10 +1,18 @@
 # Documentation builds and publication
 
-README, contribution guide and tracked `docs/` Markdown remain the only content
-sources. The build stages documentation and public assets in a temporary directory
+The site uses the README, contribution guide, tracked Markdown under `docs/` and
+the replay template in `site_theme/`. The build stages public files in a temporary directory
 and uses MkDocs' bundled theme and local search. It does not edit the sources or
 include untracked files, runtime databases, or private notes. Code references link
 to GitHub. No analytics or CDN assets are loaded.
+
+### Experiment downloads
+
+Both builds generate `docs/experiments/ACED-experiment-kit.zip` from the named
+files in `examples/experiment_kit/`, the tracked timeline graphics, the repository
+license and the same replay template used for the live page. Edit those sources
+and rebuild to update the ZIP. The live replay links directly to the scripts and
+data. The offline HTML embeds them for use without a server.
 
 ## Build and inspect
 
