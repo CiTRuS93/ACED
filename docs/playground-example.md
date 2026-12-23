@@ -1,14 +1,20 @@
 ---
-title: A 72-hour synthetic storefront product experiment with Codex
-description: A development integration case study of a Codex agent running a 72-hour product experiment with synthetic storefront traffic. Not an agent benchmark or customer evidence.
+title: How Codex ran a 72-hour A/B test on a simulated store
+description: Follow a Codex change from a 30-minute canary to a separate 72-hour A/B test. See how ACED preserved state between agent calls with synthetic traffic.
 ---
 
-# A coding agent runs a 72-hour product experiment in a synthetic storefront
+# How Codex ran a 72-hour A/B test on a simulated store
 
-A real Codex agent proposed, implemented, and tested an availability-first catalog
-in the separately maintained `cddai-playground` shop. After an interrupted first
-attempt, a second cycle completed its 72-hour experiment, waited for mature
-outcomes, promoted the measured candidate, and retained the result and source.
+Can a coding agent run a three-day experiment without staying online?
+In this case Codex changed a catalog to show in-stock items first, then
+exited while the host served synthetic traffic. ACED kept the experiment
+identity and deadline in SQLite. A later task could check the outcome
+against the original plan.
+
+The first attempt ended early and rolled back. On the second attempt, the
+host confirmed zero canary traffic before starting a separate 72-hour A/B
+test. After the outcome window closed, a separate task promoted the tested
+change. ACED retained the result and the accepted code revision.
 
 **Records reviewed November 5, 2026; run completed October 27, 2026.** The synthetic
 experiment met its configured conversion and checkout-error decision rule. This
@@ -16,11 +22,11 @@ is a development integration case study, not customer evidence or production
 qualification. It updates the earlier October 24 snapshot, which correctly
 reported that the main experiment was still running and no final result was known.
 
-ACED, the embedded Python runtime, retained the experiment identity and deadline
-between coding-agent invocations. The playground host served the dummy storefront,
-recorded synthetic browser sessions, and supplied experiment controls and the
-readout. The playground is not included in this repository. To explore the lifecycle locally
-with just Python, start with the [two-cycle synthetic fixture](examples/synthetic-experiment.md).
+The separately maintained `cddai-playground` host ran the store, recorded browser
+sessions and supplied the experiment controls and analysis. The
+[ACED repository](https://github.com/CiTRuS93/ACED) includes the Python runtime
+and a [two-cycle offline example](examples/synthetic-experiment.md).
+The companion storefront is separate.
 For a browser walkthrough, see the [offline manager demo](manager.md); for runtime
 composition, see the [offline Python example](runtime.md#run-an-offline-example).
 These deterministic examples are separate from this recorded experiment.

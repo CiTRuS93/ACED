@@ -11,7 +11,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("example", ["resume_workflow", "persist_approval", "synthetic_experiment"])
+@pytest.mark.parametrize(
+    "example", ["resume_workflow", "persist_approval", "synthetic_experiment", "run_continuation"]
+)
 def test_documented_example_output(example: str) -> None:
     guide = ROOT / "docs" / "examples" / f"{example.replace('_', '-')}.md"
     expected = re.findall(

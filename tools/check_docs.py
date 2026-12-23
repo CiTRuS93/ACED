@@ -64,6 +64,7 @@ def check_problem_guide_metadata(root: Path, pages: dict[Path, Page]) -> list[st
         "examples/resume-workflow",
         "examples/persist-approval",
         "examples/synthetic-experiment",
+        "examples/run-continuation",
         "agent-clis",
         "playground-example",
     ):
@@ -98,7 +99,7 @@ def main() -> None:
     assert pages, "Build docs first"
     errors = check_problem_guide_metadata(ROOT, pages)
     homepage = pages[ROOT / "index.html"]
-    if homepage.titles != ["ACED: Durable AI coding-agent workflows and product experiments"]:
+    if homepage.titles != ["ACED: Run product experiments with coding agents in Python"]:
         errors.append("Homepage must have its descriptive ACED title")
     for path, page in pages.items():
         if len(page.titles) != 1 or not page.titles[0].strip():

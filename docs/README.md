@@ -10,6 +10,7 @@ guides explain its responsibilities, host contract, and qualification limits.
 | Did a lost launch response cause duplicate work? | [Workflow recovery](examples/resume-workflow.md) | One fixture invocation, then observation after reopening SQLite in the same process |
 | Can a pending approval survive process exit? | [Approval wait](examples/persist-approval.md) | A second process recovers the original proposal and waits without launching |
 | Does the next cycle receive prior learning? | [Synthetic experiment](examples/synthetic-experiment.md) | Two fixture cycles, separated canary/main exposure and retained source/learning |
+| Can a new goal use just one past result? | [Context between runs](examples/run-continuation.md) | A fresh runner receives one selected result and the accepted source after reopening SQLite |
 | What does the operator see? | [Offline manager](manager.md#offline-demonstration) | A local browser journey through synthetic approvals, observations and history |
 
 Choose one, check its expected output, then read its integration boundaries before
@@ -18,7 +19,7 @@ real-user exposure or unattended operation.
 
 ## First-run checklist
 
-Use Linux with Python 3.12+ for the three offline examples. CI validates them on
+Use Linux with Python 3.12+ for the offline examples. CI validates them on
 Linux with Python 3.12 and 3.13. Native Windows Python cannot run these examples:
 ACED imports the Unix-only `fcntl` module before a fixture starts.
 
@@ -53,8 +54,9 @@ Original execution observed: completed; 0 duplicate launches
 Next stage: implement; audit valid: True
 ```
 
-Use the same environment for `examples/persist_approval.py` or
-`examples/synthetic_experiment.py`; their guides show the complete expected output.
+Use the same environment for `examples/persist_approval.py`,
+`examples/synthetic_experiment.py` and `examples/run_continuation.py`.
+Their guides show the complete expected output.
 The core has no runtime dependencies. Installation may download build tooling;
 the examples themselves need no network, coding CLI or credentials and deploy
 nothing. Each creates and removes a disposable database, so rerunning starts a
