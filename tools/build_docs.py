@@ -8,11 +8,52 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+from jinja2 import Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/CiTRuS93/ACED"
 SITE_URL = "https://citrus93.github.io/ACED/"
 SEARCH_CONSOLE_FILE = Path("site_verification/google8a91cc0ef7589ec1.html")
+
+KIT = Path("examples/experiment_kit")
+RESOURCES = Path("docs/experiments")
+ARCHIVE = RESOURCES / "ACED-experiment-kit.zip"
+KIT_FILES = (
+    "check_timeline.py",
+    "recompute_rates.py",
+    "test_timeline.py",
+    "timeline.json",
+    "metrics.csv",
+)
+
+
+def build_experiment_kit(staging: Path) -> dict[str, object]:
+    """Generate the offline edition from the same template and files as the live replay."""
+    files = {name: (staging / KIT / name).read_text(encoding="utf-8") for name in KIT_FILES}
+    timeline = json.loads(files["timeline.json"])
+    template = (ROOT / "site_theme/replay.html").read_text(encoding="utf-8")
+    environment = Environment(autoescape=True, undefined=StrictUndefined)
+    replay = environment.from_string(template).render(
+        offline=True, downloads=files, config={"extra": {"timeline": timeline}}
+    )
+    # README belongs inside the ZIP only. Avoid publishing a second documentation page.
+    readme = staging / KIT / "README.md"
+    contents = {
+        "ACED-replay.html": replay.encode("utf-8"),
+        "README.md": readme.read_bytes(),
+        **{name: (staging / KIT / name).read_bytes() for name in KIT_FILES},
+        "ACED-timeline.svg": (staging / RESOURCES / "ACED-timeline.svg").read_bytes(),
+        "ACED-timeline.png": (staging / RESOURCES / "ACED-timeline.png").read_bytes(),
+        "LICENSE": (staging / "LICENSE").read_bytes(),
+    }
+    readme.unlink()
+    with ZipFile(staging / ARCHIVE, "w") as archive:
+        for name, data in contents.items():
+            # Fixed member timestamps keep identical builds reproducible.
+            archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
+    return timeline
 
 
 def stage_sources(destination: Path) -> None:
@@ -23,13 +64,14 @@ def stage_sources(destination: Path) -> None:
         if not (
             name in {"README.md", "CONTRIBUTING.md", "LICENSE"}
             or (name.startswith("docs/") and path.suffix in {".md", ".png", ".svg", ".gif", ".mmd"})
-            or (name.startswith("examples/") and path.suffix == ".py")
+            or (path.parent == KIT and path.name in (*KIT_FILES, "README.md"))
+            or (name.startswith("examples/") and KIT not in path.parents and path.suffix == ".py")
         ):
             continue
         target = destination / path
         target.parent.mkdir(parents=True, exist_ok=True)
         source = ROOT / path
-        if path.suffix == ".md":
+        if path.suffix == ".md" and path.parent != KIT:
             # MkDocs resolves relative Markdown links, including README -> index.
             # Keep GitHub source links when a target is not part of this preview.
             def local_link(match: re.Match[str], parent: Path = path.parent) -> str:
@@ -61,6 +103,16 @@ def stage_sources(destination: Path) -> None:
                 return match.group(0)
 
             text = re.sub(r"\]\(([^\s)]+)\)", source_link, text)
+            # Keep links usable on GitHub while previewing the local pages and ZIP.
+            for slug in ("replay", "python-kit", "timeline"):
+                page = RESOURCES / f"{slug}.md"
+                url = f"{SITE_URL}{RESOURCES.as_posix()}/{slug}/"
+                relative = os.path.relpath(page, path.parent).replace(os.sep, "/")
+                text = text.replace(url, "" if path == page else relative)
+            text = text.replace(
+                SITE_URL + ARCHIVE.as_posix(),
+                os.path.relpath(ARCHIVE, path.parent).replace(os.sep, "/"),
+            )
             target.write_text(text, encoding="utf-8")
         else:
             target.write_bytes(source.read_bytes())
@@ -75,6 +127,7 @@ def main() -> None:
         staging = Path(temporary) / "source"
         staging.mkdir()
         stage_sources(staging)
+        timeline = build_experiment_kit(staging)
         config = {
             "site_name": "ACED documentation",
             "repo_url": REPOSITORY,
@@ -86,6 +139,7 @@ def main() -> None:
             ),
             "extra": {
                 "production": args.production,
+                "timeline": timeline,
                 "homepage_title": "ACED: Run product experiments with coding agents in Python",
             },
             "docs_dir": str(staging),
@@ -120,7 +174,14 @@ def main() -> None:
                         {"Qualification": "docs/roadmap.md"},
                     ]
                 },
-                {"Codex A/B test": "docs/playground-example.md"},
+                {
+                    "Codex A/B test": [
+                        {"Case study": "docs/playground-example.md"},
+                        {"Interactive replay": "docs/experiments/replay.md"},
+                        {"Python kit": "docs/experiments/python-kit.md"},
+                        {"Timeline figure": "docs/experiments/timeline.md"},
+                    ]
+                },
                 {"Contribute": "CONTRIBUTING.md"},
             ],
         }

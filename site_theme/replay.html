@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if offline %}
+<title>When can you read a 72-hour A/B test? | ACED</title>
+<meta name="description" content="Replay a Codex storefront experiment with synthetic traffic. Check when a fixed-horizon A/B test can be read, then validate a timeline offline in Python.">
+{% else %}
+<title>{{ page.meta.title|e }} - {{ config.site_name|e }}</title>
+<meta name="description" content="{{ page.meta.description|e }}">
+{% if config.extra.production %}
+<link rel="canonical" href="{{ page.canonical_url|e }}">
+{% else %}
+<meta name="robots" content="noindex, nofollow">
+{% endif %}
+{% endif %}
+<style>
+:root{--ink:#102e3c;--muted:#486372;--teal:#006c62;--mint:#78eccb;--paper:#f7f8f4;--line:#d3dfdf;--orange:#ffc977;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #0780ed;outline-offset:4px}
+nav,main,footer{max-width:1120px;width:90%;margin:auto}
+nav,nav div,.brand,.row,footer{display:flex;align-items:center;gap:22px}
+nav,.row,footer{justify-content:space-between}
+nav{height:72px;border-bottom:1px solid var(--line);font-size:14px}
+nav a,.brand{color:var(--ink);text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+.brand{font-size:21px;letter-spacing:-.7px;gap:9px;font-weight:850}
+.brand svg{width:31px;height:31px}
+.eyebrow,.meta{font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:1.45px;color:var(--teal)}
+header{padding:43px 0 29px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,4.6vw,62px);line-height:1.06;letter-spacing:-.047em;margin:10px 0 14px;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.17;letter-spacing:-.037em;margin:6px 0 13px}
+h3{letter-spacing:-.018em;font-size:21px;line-height:1.32}
+p{max-width:72ch}
+header p:first-of-type{font-size:18px;line-height:1.5;color:var(--muted);max-width:820px}
+header p+p{margin-top:14px;font-size:15px;font-weight:600}
+.deck{border-radius:17px;background:#102e3c;color:#ecf7fa;overflow:hidden}
+.deck button:focus-visible{outline-color:var(--orange);outline-offset:2px}
+.topline,.deckbody,.controls{padding:20px 32px}
+.topline,.controls{background:#153947}
+.topline .meta{color:#addbd9}
+.meta{letter-spacing:1px}
+.caption{font:13px var(--mono);color:#cef4ec}
+.caption:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);margin-right:10px}
+.deckbody{display:grid;grid-template-columns:1.14fr 1fr;gap:34px;padding-block:30px;align-items:center}
+.deck h2{font-size:clamp(29px,3.2vw,43px);color:white;margin:9px 0}
+.deckbody p{color:#d4e5e8;max-width:50ch;min-height:4.65em}
+.deckbody .meta{color:var(--orange)}
+.time{border-left:1px solid #40606c;padding:15px 0 15px 34px;font-variant-numeric:tabular-nums}
+#clock{display:block;letter-spacing:-.055em;font:600 clamp(20px,2.25vw,31px)/1.4 var(--mono);margin:4px 0 5px;color:var(--mint)}
+#gap{color:#d4e5e8;font-size:14px}
+#steps{display:grid;grid-template-columns:repeat(8,1fr);gap:0;padding:0 17px 18px}
+#steps button{position:relative;background:transparent;border:0;padding:9px 1px;color:#c2d7df;font:500 13px/1.3 var(--mono);min-height:66px}
+#steps button:before{content:"";position:absolute;left:0;right:0;top:18px;height:2px;background:#507482}
+#steps button:first-child:before{left:50%}
+#steps button:last-child:before{right:50%}
+#steps button:after{position:absolute;content:"";top:13px;left:calc(50% - 6px);width:12px;height:12px;border:2px solid #8ca9b4;border-radius:50%;background:#102e3c;box-sizing:border-box}
+#steps button span{display:block;padding-top:23px}
+#steps button.before:before,#steps button.before:after{background:var(--mint);border-color:var(--mint)}
+#steps button[aria-pressed=true]:after{background:var(--orange);border-color:var(--orange);box-shadow:0 0 0 5px #ffc9772b}
+#steps button[aria-pressed=true]:before{background:linear-gradient(90deg,var(--mint) 50%,#507482 50%)}
+#steps button[aria-pressed=true]:first-child:before{background:#507482}
+#steps button[aria-pressed=true]:last-child:before{background:var(--mint)}
+#steps button[aria-pressed=true]{color:var(--orange);font-weight:bold}
+#steps button:hover{color:white;text-decoration:underline}
+.controls{padding-block:13px}
+.controls small{color:#c3d9de}
+.pair{display:flex;gap:9px}
+.action{background:white;border:1px solid #c3d1d3;padding:9px 15px;border-radius:8px;font-size:14px;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+.action:hover{border-color:var(--teal);background:#e3f6f0}
+.controls button{background:transparent;border-color:#62808b;color:white}
+.controls button.primary{background:var(--mint);border-color:var(--mint);color:var(--ink)}
+.controls button:hover{background:white;color:var(--ink)}
+.controls button:disabled{cursor:default;opacity:.45;background:transparent;color:inherit}
+.note{font-size:14px;color:var(--muted);margin:14px 0 0;max-width:96ch}
+section+section,.block,#calculator{margin:40px 0 0;border-top:1px solid var(--line);padding-top:32px}
+.layout{display:grid;grid-template-columns:1fr 1.18fr;align-items:start;gap:5%}
+.explain{color:var(--muted)}
+.formula{font:14px/1.55 var(--mono);margin-top:21px;background:#e3efea;border-left:3px solid var(--teal);padding:13px 17px;color:#10483f}
+.sandbox{padding:22px;border:1px solid var(--line);background:white;border-radius:14px}
+label,.fieldlabel{font-size:14px;font-weight:600}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:15px 0}
+input[type=number]{font:16px var(--mono);display:block;width:100%;min-width:0;border:1px solid #aec2c8;border-radius:6px;padding:10px 8px;margin:5px 0 0;color:var(--ink)}
+input:disabled{background:#eff2f3;color:#687f87}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);margin:0}
+.check{display:flex;align-items:center;gap:9px;cursor:pointer}
+#verdict{background:#e4f6ee;border-radius:8px;padding:14px 16px;margin-top:16px;color:#065e51}
+#verdict.wait{background:#fff1dc;color:#72410a}
+#reason{font-size:14px;margin-top:3px}
+.reset{color:var(--teal);background:none;border:0;font-size:14px;padding:7px 0;text-decoration:underline;text-underline-offset:3px}
+.stats{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+.stats th,.stats td{padding:11px 6px;border-bottom:1px solid var(--line)}
+.stats th:first-child{text-align:left}
+.stats thead{color:var(--muted);font-size:13px}
+.stats td{font-family:var(--mono)}
+.stats .diff{color:var(--teal);font-weight:bold}
+.wrap{overflow:auto;margin-top:16px}
+.linkset{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.solid{background:#006b60;color:white;border-color:#006b60}
+.solid:hover{background:#004d45}
+pre{background:#102e3c;color:#bdfae6;font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:17px 20px;margin:0}
+code{font-family:var(--mono);font-size:.94em}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+details p{font-size:15px;margin:10px 0;color:var(--muted)}
+footer{margin:37px auto 30px;font-size:14px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);flex-wrap:wrap}
+@media(max-width:860px){
+ .deckbody,.layout{grid-template-columns:1fr;gap:19px}
+ .time{padding:0;border:0}.deckbody p{min-height:0;max-width:none}
+ #steps{grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 20px 17px}
+ #steps button{min-height:41px;background:#183d4c;border-radius:7px;font-size:12px}
+ #steps button span{padding:0}
+ #steps button:after,#steps button:before{display:none}
+ #steps button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--orange)}
+ .controls small{display:none}.controls{justify-content:end}
+ .topline,.deckbody,.controls{padding-inline:20px}
+ .deckbody{padding-block:21px}
+ .topline{gap:10px;flex-wrap:wrap}
+ .layout{gap:20px}
+}
+@media(max-width:540px){
+ nav,main,footer{width:92%}
+ nav{height:60px;font-size:13px}nav div{gap:13px}
+ header{padding:27px 0 20px}header p:first-of-type{font-size:16px}
+ .topline{padding-block:15px}.caption,.meta,.eyebrow{font-size:11px}
+ #steps{padding-inline:12px;grid-template-columns:repeat(2,1fr)}
+ .sandbox{padding:14px}.fields{grid-template-columns:1fr;gap:9px}
+ .row{gap:8px}.sandbox .row{align-items:baseline}.reset{font-size:13px}
+ .stats{font-size:13px}.stats th,.stats td{padding:10px 4px}
+ .action{font-size:13px;padding-inline:12px}
+ section+section,.block,#calculator{margin-top:27px;padding-top:25px}
+ footer{gap:9px}
+}
+@media print{.controls,#steps,.sandbox,.linkset,nav{display:none}.deck,.topline{background:white}.deck *{color:#102e3c!important}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+{% set files = '' if offline else '../../../examples/experiment_kit/' %}
+{% set home = 'https://citrus93.github.io/ACED/' if offline else '../../../' %}
+<nav aria-label="ACED">
+<a class="brand" href="{{ home }}"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#102e3c"/><path d="M6 23 15 8h3l8 15h-4l-6-11-6 11z" fill="#78eccb"/><circle cx="16" cy="21" r="2.5" fill="#ffc977"/></svg>ACED</a>
+<div><a href="{{ home }}docs/playground-example/">Case study</a><a href="https://github.com/CiTRuS93/ACED">GitHub</a></div>
+</nav>
+<main>
+{% if not offline and not config.extra.production %}
+<p class="note">Local documentation preview</p>
+{% endif %}
+<header>
+<div class="eyebrow">Experiment replay &nbsp; / &nbsp; Codex &amp; Python</div>
+{% if offline %}
+<h1>When can you read a 72-hour A/B test?</h1>
+<p class="lede">Codex moved in-stock items to the top of a simulated store. The test ran for three days. The host recorded the analysis <strong>30 minutes and 13 seconds later</strong>. Compare the stop receipt with the outcome cutoff to see why an earlier readout could have missed orders.</p>
+{% else %}
+{{ page.content }}
+{% endif %}
+</header>
+<noscript>
+<style>.controls,.sandbox{display:none}</style>
+Enable JavaScript for the interactive controls. The figures and source links below are available without it.
+</noscript>
+<section aria-label="Recorded experiment timeline" class="deck">
+<div class="row topline"><div class="meta">24–27 Oct 2026 &nbsp; · &nbsp; UTC</div><div class="caption">Synthetic traffic &nbsp; / &nbsp; Cycle 2</div></div>
+<div class="deckbody" aria-live="polite">
+<div><div id="stage" class="meta">04 / 08 &nbsp;–&nbsp; Main deadline</div>
+<h2 id="event">The planned window ends</h2>
+<p id="detail">The planned 72 hours have elapsed. The host still needs confirmation that the experiment allocation reached zero and time for outcomes to arrive.</p></div>
+<div class="time"><div id="day" class="meta">27 Oct 2026 · UTC</div>
+<time id="clock" datetime="2026-10-27T05:27:41.057222Z">05:27:41.057222</time>
+<div id="gap">72 hours after the main test began</div></div>
+</div>
+<div id="steps" role="group" aria-label="Jump to a checkpoint"></div>
+<div class="row controls"><small>Select a checkpoint. Spacing shows order only.</small>
+<div class="pair"><button id="prev" type="button" class="action">← Previous</button><button id="next" type="button" class="action primary">Next event →</button></div></div>
+</section>
+<p class="note">The host confirmed zero allocation 352.106 milliseconds after the main deadline. That interval measures the delay in confirmation. It does not tell us if anyone saw the experiment after the deadline.</p>
+<section class="layout" id="calculator">
+<div><div class="eyebrow">01 &nbsp; / &nbsp; Timing calculator</div>
+<h2>Is your readout too early?</h2>
+<p class="explain">Enter elapsed time from the planned end of your test. In this design, the outcome window stays open for a fixed delay. Analysis also requires a receipt confirming that experimental allocation reached zero.</p>
+<div class="formula">Earliest readout = later of<br>the outcome cutoff and the zero receipt</div>
+<p class="note">Try a 45-minute delay or mark the receipt missing. Changes here only affect the calculator. The recorded timeline above stays fixed.</p></div>
+<div class="sandbox">
+<div class="row"><h3>Check a scenario</h3><button class="reset" id="reset" type="button">Restore example</button></div>
+<div class="fields">
+<label>Outcome delay (min)<input type="number" step="any" min="0" value="30" id="maturity"></label>
+<label>Zero receipt (s)<input type="number" step="any" min="0" value="0.352106" id="receipt"></label>
+<label>Readout (s)<input type="number" step="any" min="0" value="1813.362668" id="analysis"></label>
+<label class="check"><input id="missing" type="checkbox">Receipt missing</label>
+</div>
+<div id="verdict" role="status"><strong id="outcome">Timing checks pass</strong><p id="reason">The readout came 13.362668 seconds after the outcome cutoff.</p></div>
+<p class="note">A timing check cannot verify statistical validity or authorize a release.</p>
+</div>
+</section>
+<section id="results">
+<div class="eyebrow">02 &nbsp; / &nbsp; Evidence</div>
+<h2>What changed in 47,602 synthetic sessions?</h2>
+<p class="explain">The main test compared the original catalog with a version that listed available items first. The two arms used the same checkout. Canary sessions are excluded.</p>
+<div class="wrap">
+<table class="stats" aria-label="Synthetic main experiment, rates per eligible browser session">
+<thead><tr><th scope="col">Main test</th><th scope="col">Control</th><th scope="col">In-stock first</th><th scope="col">Change</th></tr></thead>
+<tbody>
+<tr><th scope="row">Eligible sessions</th><td>23,498</td><td>24,104</td><td>—</td></tr>
+<tr><th scope="row">Paid orders</th><td>1,246</td><td>7,292</td><td>—</td></tr>
+<tr><th scope="row">Conversion</th><td>5.30%</td><td>30.25%</td><td class="diff">+24.95 pp</td></tr>
+<tr><th scope="row">Sessions with a checkout error</th><td>13,067</td><td>7,089</td><td>—</td></tr>
+<tr><th scope="row">Checkout error rate</th><td>55.61%</td><td>29.41%</td><td class="diff">−26.20 pp</td></tr>
+</tbody></table>
+</div>
+<p class="note">Changes are treatment minus control in percentage points (pp). All orders and shoppers were simulated. These figures describe one test on a dummy storefront and cannot predict results for a real store.</p>
+<div class="linkset">
+<a class="action" id="downloadCSV" href="{{ files }}metrics.csv" download="metrics.csv">↓ Session counts (CSV)</a>
+<a class="action" id="downloadRates" href="{{ files }}recompute_rates.py" download="recompute_rates.py">↓ Rate calculations (Python)</a>
+</div>
+<p class="note">Save both files in one folder. Run <code>python3 -I recompute_rates.py</code> there to reproduce the percentages from the counts.</p>
+<details><summary>How did the decision rule work?</summary>
+<p>The recorded approximate 95% interval for the conversion difference was +23.82 to +26.05 pp. Its lower bound exceeded zero. For checkout errors the interval was −27.46 to −25.03 pp. Its upper bound was at most +1 pp. Both criteria passed. A separate authorized task promoted the change.</p>
+<p>The host resampled whole shoppers in 2,000 bootstrap draws because a shopper could return. You can reproduce both point estimates from the aggregate counts, but the intervals require the underlying shopper records. These records are private.</p></details>
+<details><summary>What happened to the first attempt?</summary>
+<p>The first test was interrupted after a safety observation error. The host rolled it back before the fixed horizon. Its effect remains unknown. The timeline shows only the second attempt and cannot establish autonomous recovery.</p></details>
+</section>
+<section class="layout" id="python">
+<div><div class="eyebrow">03 &nbsp; / &nbsp; Reproduce the timing</div>
+<h2>Test a timeline in Python</h2>
+<p class="explain">Save both files in the same folder. Run the command there with Python 3.12+. Then try your own timestamps in a copy of the JSON file. All checks run locally.</p>
+<div class="linkset">
+<a class="action solid" id="downloadPython" download="check_timeline.py" href="{{ files }}check_timeline.py">↓ Python checker</a>
+<a class="action" id="downloadJSON" download="timeline.json" href="{{ files }}timeline.json">↓ Timeline JSON</a>
+</div>
+</div>
+<div><pre><code>python3 -I check_timeline.py timeline.json</code></pre>
+<p class="note">The script checks distinct phase IDs, fixed durations, separation, the outcome cutoff and event order. It cannot verify the source of a receipt, cohort assignments, safety or release authority.</p>
+<p class="note">Exit codes &nbsp; <code>0</code> consistent &nbsp; · &nbsp; <code>1</code> mismatch &nbsp; · &nbsp; <code>2</code> input error</p></div>
+</section>
+<section class="block" id="source">
+<div class="eyebrow">Source &amp; scope</div>
+<h2>Where the data came from</h2>
+<p>ACED recorded a Codex workflow in a separate storefront simulator. The public case study was reviewed on 5 November 2026. The replay reconstructs its published timestamps. No live store, private event logs or model calls are required.</p>
+<p class="note">Cite <a href="{{ home }}docs/playground-example/#canary-zero-then-the-separate-main-experiment">ACED, “How Codex ran a 72-hour A/B test on a simulated store,” cycle 2</a>. The <a href="https://github.com/CiTRuS93/ACED/blob/7d872e272757577454bcc9dba764ee4defbd8f55/docs/playground-example.md">versioned source</a> preserves the timestamps and the limits of the analysis.</p>
+</section>
+</main>
+<footer><span>ACED &nbsp; / &nbsp; Development preview</span><a href="https://github.com/CiTRuS93/ACED">Explore the Python library</a></footer>
+<script type="application/json" id="record">{{ config.extra.timeline|tojson }}</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const record = JSON.parse(byId('record').textContent);
+const events = [
+  ['canary_start','Canary','Operational canary','A small trial begins','The host set the canary allocation to 10% for the change. It tracked 304 control sessions and 44 treatment sessions during this safety check.','30-minute window · 348 sessions'],
+  ['canary_zero','Separation','Canary closed','Wait for confirmation','The host confirmed zero canary allocation. The main test used a separate cohort and its own experiment ID.','0.258324 s after the canary deadline'],
+  ['main_start','A/B start','Main test','A separate test begins','The host used a 50/50 assignment plan and excluded canary shoppers. The coding agent could exit while the host recorded outcomes.','61.903594 s after the canary receipt'],
+  ['main_deadline','Deadline','Main deadline','The planned window ends','The planned 72 hours have elapsed. The host still needs confirmation that the experiment allocation reached zero and time for outcomes to arrive.','72 hours after the main test began'],
+  ['main_zero','Receipt','Main test closed','Zero allocation confirmed','The host recorded the stop receipt. Outcomes from sessions already enrolled could still arrive until the planned cutoff.','0.352106 s after the main deadline'],
+  ['outcome_cutoff','Cutoff','Outcome window','The outcome window closes','The cutoff was anchored to the planned deadline. The host could now finish calculating results for the original cohort.','30 minutes after the main deadline'],
+  ['readout','Readout','Analysis available','The result is ready','The host retained its analysis. Conversion and checkout errors met both preset criteria. A separate authorization was still needed to promote the change.','13.362668 s after the outcome cutoff'],
+  ['disposition','Release','Separate authorization','The measured change ships','An authorized task promoted the tested version in the simulated store. ACED later retained the result and the accepted revision.','212.679389 s after the readout']
+];
+let current = 3;
+const buttons = events.map(([key,label], i) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const span = document.createElement('span');
+  span.textContent = label;
+  btn.setAttribute('aria-label', (i+1) + '. ' + label + ' — ' + events[i][2]);
+  btn.append(span);
+  btn.addEventListener('click',()=>move(i));
+  byId('steps').append(btn);
+  return btn;
+});
+function show(i) {
+  current = i;
+  const [key, , stage, title, detail, gap] = events[i];
+  const t = record[key];
+  byId('stage').textContent = String(i+1).padStart(2,'0') + ' / 08  —  ' + stage;
+  byId('event').textContent = title;
+  byId('detail').textContent = detail;
+  byId('day').textContent = t.slice(8,10)+' Oct 2026 · UTC';
+  byId('clock').dateTime = t;
+  byId('clock').textContent = t.slice(11,-1);
+  byId('gap').textContent = gap;
+  buttons.forEach((b,j)=>{
+    b.classList.toggle('before',j<i);
+    b.setAttribute('aria-pressed',String(j===i));
+  });
+  byId('prev').disabled = i===0;
+  byId('next').disabled = i===events.length-1;
+}
+function move(i){
+  show(i);
+  try { history.replaceState(null,'','#'+events[i][0]); } catch (_) { /* Offline viewers may restrict history. */ }
+}
+byId('prev').onclick = ()=>move(Math.max(0,current-1));
+byId('next').onclick = ()=>move(Math.min(events.length-1,current+1));
+const requested = events.findIndex(row=>row[0]===location.hash.slice(1));
+show(requested<0 ? current : requested);
+window.addEventListener('hashchange',()=>{
+  const step=events.findIndex(row=>row[0]===location.hash.slice(1));
+  if(step>=0)show(step);
+});
+const inputs = ['maturity','receipt','analysis'].map(byId);
+const missing = byId('missing');
+function verdict(ok, label, desc){
+  byId('outcome').textContent = label;
+  byId('reason').textContent = desc;
+  byId('verdict').classList.toggle('wait',!ok);
+}
+const seconds = us => String(us / 1000000)+' s';
+function update(){
+  byId('receipt').disabled = missing.checked;
+  if(missing.checked){
+    verdict(false,'Waiting for the zero receipt','The deadline alone cannot confirm that allocation reached zero.');
+    return;
+  }
+  const [m, r, a] = inputs.map(input=>input.valueAsNumber);
+  const [cutoff, receipt, readout] = [m*60, r, a].map(n=>Math.round(n*1e6));
+  if(inputs.some(input=>!input.validity.valid || !input.value || input.valueAsNumber < 0)
+      || ![cutoff, receipt, readout].every(Number.isSafeInteger)){
+    verdict(false,'Check the inputs','Use a nonnegative time in each field. Values are rounded to microseconds.');
+    return;
+  }
+  const earliest = Math.max(cutoff,receipt);
+  const label = cutoff===receipt?'both conditions':cutoff>receipt?'the outcome cutoff':'the zero receipt';
+  const diff = readout-earliest;
+  const why = diff===0?'The readout is exactly at the timing boundary.':diff>0?
+    'The readout is '+seconds(diff)+' after '+label+'.':
+    'The readout is '+seconds(-diff)+' too early. Wait for '+label+'.';
+  verdict(diff>=0,diff>=0?'Timing checks pass':'Readout is too early',why+' The earliest readout is '+seconds(earliest)+' after the planned end.');
+}
+byId('reset').onclick = () => {
+  inputs.forEach(el=>{el.value=el.defaultValue;});
+  missing.checked=false;
+  update();
+};
+[...inputs,missing].forEach(el=>el.addEventListener('input',update));
+update();
+{% if offline %}
+// Keep the four downloads available when this HTML file is opened on its own.
+function downloadFile(link, content, mime) {
+  const url = URL.createObjectURL(new Blob([content], {type: mime}));
+  byId(link).href = url;
+}
+downloadFile('downloadJSON',{{ downloads['timeline.json']|tojson }},'application/json');
+downloadFile('downloadPython',{{ downloads['check_timeline.py']|tojson }},'text/plain;charset=utf-8');
+downloadFile('downloadCSV',{{ downloads['metrics.csv']|tojson }},'text/csv');
+downloadFile('downloadRates',{{ downloads['recompute_rates.py']|tojson }},'text/plain;charset=utf-8');
+{% endif %}
+</script>
+</body>
+</html>

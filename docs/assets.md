@@ -31,6 +31,18 @@ or evidence from the separate playground experiment. It is a browser capture,
 not a generated illustration. Reproduce with the manager browser checks in
 [CONTRIBUTING.md](../CONTRIBUTING.md#manager-development-checks).
 
+## Experiment timeline and replay
+
+[The timeline figure](experiments/timeline.md) uses the four end-of-test
+timestamps in the [storefront case study](playground-example.md). The editable
+SVG and its PNG export live in `docs/experiments/`. Both show synthetic traffic.
+The checkpoints are equally spaced to show order. Use the timestamps for duration.
+
+The [interactive replay](experiments/replay.md) and [downloadable kit](experiments/python-kit.md)
+share the timestamps and aggregate counts in `examples/experiment_kit/`.
+The scripts reproduce timing checks and point estimates. The public data does
+not include shopper-level records or the host implementation.
+
 ## Architecture charts
 
 The current design embeds `docs/images/four-stage-orchestration.png` and its

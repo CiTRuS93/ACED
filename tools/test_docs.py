@@ -1,9 +1,12 @@
 """Offline regressions for the docs-only staging boundary and link conversion."""
 
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import build_docs
 from check_docs import Page
@@ -37,6 +40,9 @@ class StageSourcesTests(unittest.TestCase):
                 "docs/guide.md": "# Guide\n",
                 "docs/local-notes.md": "Untracked local material",
                 "docs/runtime.sqlite": "Runtime data",
+                "docs/experiments/private.zip": "Unrelated archive",
+                "examples/experiment_kit/scratch.py": "Unrelated script",
+                "examples/experiment_kit/private.json": "Unrelated data",
                 ".env": "Local configuration",
                 "src/aced/runtime.py": "# Source stays in GitHub\n",
                 "examples/demo.py": "print('fixture')\n",
@@ -88,6 +94,49 @@ class StageSourcesTests(unittest.TestCase):
             )
             self.assertIn("[Other](https://example.org/guide)", staged)
             self.assertEqual((root / "docs/guide.md").read_text(encoding="utf-8"), source)
+
+
+class ExperimentKitTests(unittest.TestCase):
+    def test_offline_download_matches_the_staged_files_and_runs_independently(self):
+        with tempfile.TemporaryDirectory() as directory:
+            staging = Path(directory) / "source"
+            extracted = Path(directory) / "kit"
+            extracted.mkdir()
+            build_docs.stage_sources(staging)
+            build_docs.build_experiment_kit(staging)
+            self.assertFalse((staging / build_docs.KIT / "README.md").exists())
+            with ZipFile(staging / build_docs.ARCHIVE) as archive:
+                expected = {
+                    "ACED-replay.html",
+                    "README.md",
+                    "ACED-timeline.svg",
+                    "ACED-timeline.png",
+                    "LICENSE",
+                    *build_docs.KIT_FILES,
+                }
+                self.assertCountEqual(archive.namelist(), expected)
+                for name in build_docs.KIT_FILES:
+                    data = archive.read(name)
+                    self.assertEqual(data, (staging / build_docs.KIT / name).read_bytes())
+                    (extracted / name).write_bytes(data)
+                replay = archive.read("ACED-replay.html")
+                self.assertIn(b"URL.createObjectURL", replay)
+                self.assertNotIn(b"../../../examples/", replay)
+
+            for command, expected_output in [
+                (["-m", "unittest", "test_timeline.py"], "OK"),
+                (["-I", "recompute_rates.py"], "(+24.95 pp)"),
+            ]:
+                result = subprocess.run(
+                    [sys.executable, *command],
+                    cwd=extracted,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, 0, output)
+                self.assertIn(expected_output, output)
 
 
 class PageMetadataTests(unittest.TestCase):

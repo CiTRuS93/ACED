@@ -1,0 +1,16 @@
+{
+  "canary_id": "f2a22d61-4369-4732-9cc8-b05bd119f8e4:2:canary",
+  "canary_seconds": 1800,
+  "canary_start": "2026-10-24T04:56:38.895304Z",
+  "canary_deadline": "2026-10-24T05:26:38.895304Z",
+  "canary_zero": "2026-10-24T05:26:39.153628Z",
+  "main_id": "f2a22d61-4369-4732-9cc8-b05bd119f8e4:2:experiment",
+  "main_seconds": 259200,
+  "main_start": "2026-10-24T05:27:41.057222Z",
+  "main_deadline": "2026-10-27T05:27:41.057222Z",
+  "main_zero": "2026-10-27T05:27:41.409328Z",
+  "maturity_seconds": 1800,
+  "outcome_cutoff": "2026-10-27T05:57:41.057222Z",
+  "readout": "2026-10-27T05:57:54.419890Z",
+  "disposition": "2026-10-27T06:01:27.099279Z"
+}

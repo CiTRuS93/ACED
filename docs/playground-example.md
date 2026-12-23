@@ -16,6 +16,11 @@ host confirmed zero canary traffic before starting a separate 72-hour A/B
 test. After the outcome window closed, a separate task promoted the tested
 change. ACED retained the result and the accepted code revision.
 
+[Replay the completed experiment](experiments/replay.md) to see why the
+analysis came after the 72-hour deadline. You can also
+[reproduce the checks in Python](experiments/python-kit.md) or
+[download the annotated timeline](experiments/timeline.md).
+
 **Records reviewed November 5, 2026; run completed October 27, 2026.** The synthetic
 experiment met its configured conversion and checkout-error decision rule. This
 is a development integration case study, not customer evidence or production
