@@ -32,7 +32,7 @@ Expected output:
 ```text
 Closed run retained two results and source-2
 New goal started at cycle 1 with no tasks launched
-Research received source-2 and fixture:learning:2
+Research received source-2 and the result from cycle 2
 ```
 
 The [complete Python script](../../examples/run_continuation.py) runs two
@@ -44,13 +44,15 @@ It uses deterministic fixtures and needs no credentials, live agents or traffic.
 ## Choose what crosses the boundary
 
 The first run kept two results. Here the new goal needs only the second one.
-This excerpt uses the reopened runtime and the fixture's known source revision.
+Use the reference stored with that result. Each new run starts at cycle 1,
+so the fixture includes the run ID and cycle number in each reference.
 
 ```python
+latest = run.data["learning"][-1]
 handoff = RunContinuation(
     previous_run_id=run.id,
     accepted_source=current.source_revision,
-    learning_references=("fixture:learning:2",),
+    learning_references=(latest["reference"],),
 )
 goal = Goal(current.project_id, "Improve repeat use")
 follow_up = await runtime.start(goal, key="repeat-use", continuation=handoff)
@@ -59,7 +61,7 @@ follow_up = await runtime.start(goal, key="repeat-use", continuation=handoff)
 | Input | What the new task receives |
 | --- | --- |
 | Accepted revision `source-2` | The baseline for its own first cycle |
-| Selected reference `fixture:learning:2` | A copy of the second stored result, with the prior run's identity available for inspection |
+| Selected reference `latest["reference"]` | A copy of the second stored result, with the prior run's identity available for inspection |
 | Unselected first result | No copy in this task's learning list. The original stays in the prior run. |
 | No `candidate_ids` supplied | An empty initial research backlog |
 

@@ -93,6 +93,13 @@ missing closure beyond bounded grace requires stopping/reconciliation. Real harm
 sustained monitoring failure and identity mismatch retain their causes. No telemetry
 or traffic cannot establish healthy operation.
 
+Before dispatching a canary, main exposure or disposition, ACED requires a
+fresh safety report with `zero_confirmed=True` and `exposure_active=False`.
+Report unknown exposure explicitly when the host cannot confirm zero.
+ACED waits for confirmation and requests a stop if it observes unexpected
+active traffic. The host must also enforce the allocation preconditions at
+the moment of activation, since the product state can change after a check.
+
 Configure operational safety thresholds, observation windows, minimum traffic and
 missing-data rules in the host before exposure; retain their references in the
 frozen plan's guardrails. The host evaluates these triggers deterministically and
@@ -152,6 +159,11 @@ plan; a later hypothesis requires new admission. For a new run on the same produ
 `RunContinuation` selects up to 32 retained learning references and candidate IDs from
 a settled prior run. The host verifies the actual accepted checkout before starting;
 core binds the prior revision/digest, resource, source and evidence read authority.
+
+Give each learning record a stable `learning_reference` that stays unique across
+runs, including inherited records. The offline fixture combines the run ID and
+cycle number. Reuse the stored reference when selecting a record for a new goal.
+ACED rejects a selection that matches more than one retained record.
 
 `observability` requires a retained reference, queries, monitoring instructions,
 missing-data policy, verified normal/failure paths and the frozen guardrail references.

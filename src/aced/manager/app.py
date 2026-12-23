@@ -45,6 +45,11 @@ class Start(Model):
     continuation: Continuation | None = None
 
 
+class Reproposal(Model):
+    expected_task_id: str = Field(min_length=1)
+    expected_revision: int = Field(ge=0, strict=True)
+
+
 def create_manager_app(
     runtime: Runtime,
     *,
@@ -263,13 +268,22 @@ def create_manager_app(
             "next": items[-1]["seq"] if len(items) == limit else None,
         }
 
+    @app.post("/api/runs/{run_id}/actions/repropose")
+    async def repropose(run_id: str, body: Reproposal) -> Any:
+        return json_value(
+            await runtime.repropose(
+                run_id,
+                expected_task_id=body.expected_task_id,
+                expected_revision=body.expected_revision,
+            )
+        )
+
     @app.post("/api/runs/{run_id}/actions/{action}")
-    async def control(run_id: str, action: Literal["hold", "resume", "stop", "repropose"]) -> Any:
+    async def control(run_id: str, action: Literal["hold", "resume", "stop"]) -> Any:
         method = {
             "hold": runtime.hold,
             "resume": runtime.resume,
             "stop": runtime.stop,
-            "repropose": runtime.repropose,
         }[action]
         return json_value(await method(run_id))
 

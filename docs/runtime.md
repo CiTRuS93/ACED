@@ -166,7 +166,7 @@ separate. Credentials never belong in persisted task context.
 | `advance(run_id)` | Common bounded progression path used by the worker |
 | `hold(run_id)` / `resume(run_id)` | Hold ordinary scheduling; resume rechecks safety and preserves stopping |
 | `stop(run_id)` | Persist sticky operator intent, deliver the independent stop request, then reconcile |
-| `repropose(run_id)` | Replace only an unlaunched task proposal, release its reservation, require new approval |
+| `repropose(run_id, *, expected_task_id=None, expected_revision=None)` | Replace an unlaunched proposal, release its reservation and require new approval. Pass both values from the reviewed snapshot to reject stale confirmations. |
 | `record_observation(run_id, reference)` | Authenticated, coalesced wake hint; reread authoritative facts |
 | `run_worker(stop_event, interval=1.0)` | Poll due work under host supervision |
 
@@ -193,6 +193,17 @@ writes or model invocations. A meaningful safety incident therefore does not wai
 the experiment deadline. A changed revision or an
 authenticated wake hint bypasses that throttle; restart may perform one immediate
 cheap recheck. Explicit `advance` remains eager.
+
+When an operator update or lease expiry races an advance, the worker reloads
+that run on its next pass. Other conflicts still surface to the supervisor.
+After a lost launch reply the worker observes the original execution. Terminal
+runs cannot acquire a worker lease. If evidence or handoff authority expires
+before the transition commits, the next check reuses the saved agent output
+and requests fresh evidence.
+
+Decide receives the verified `readout_reference` and `experiment_ended_at`
+when available. An unsuccessful attempt carries its `attempt_reason` and,
+when established by the host, `main_started` even if its value is false.
 
 Preparation reserves invocation capacity; first dispatch consumes it once. Uncertain
 launch counts once, and recovery observes `ExecutionRef(task.id, task.id)`. Observing

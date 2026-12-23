@@ -398,7 +398,7 @@ class DemoInfrastructure:
                 observation_complete=True,
                 healthy=True,
                 learning="Fixture learning with explicit uncertainty",
-                learning_reference=f"fixture:learning:{task.cycle}",
+                learning_reference=f"fixture:learning:{task.run_id}:{task.cycle}",
                 goal_assessment="attained" if promote else "undetermined",
                 assessment_reason="Fixture evidence and remaining opportunities",
                 next_action="repair"

@@ -497,6 +497,17 @@ function Modal({
   );
 }
 
+type Confirmation =
+  | { action: "hold" }
+  | { action: "stop" }
+  | {
+      action: "repropose";
+      expected_task_id: string;
+      expected_revision: number;
+    };
+
+type RunAction = Confirmation | { action: "resume" };
+
 function RunDetail({
   id,
   context,
@@ -515,17 +526,17 @@ function RunDetail({
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState<string>();
+  const [confirm, setConfirm] = useState<Confirmation>();
   const [tab, setTab] = useState("Experiment");
   const [phase, setPhase] = useState("canary");
   const run = view.data;
   const d = run?.data || {};
-  const act = async (action: string) => {
+  const act = async ({ action, ...body }: RunAction) => {
     setBusy(true);
     setError("");
     setConfirm(undefined);
     try {
-      await api(`/runs/${encode(id)}/actions/${action}`, {});
+      await api(`/runs/${encode(id)}/actions/${action}`, body);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -544,6 +555,10 @@ function RunDetail({
       </>
     );
   const terminal = ["completed", "stopped"].includes(run.status);
+  const proposalChanged =
+    confirm?.action === "repropose" &&
+    (confirm.expected_task_id !== d.current ||
+      confirm.expected_revision !== run.revision);
   return (
     <>
       <button className="link breadcrumb" onClick={back}>
@@ -566,8 +581,8 @@ function RunDetail({
                 disabled={busy || !!view.error || run.status === "stopping"}
                 onClick={() =>
                   run.status === "held"
-                    ? void act("resume")
-                    : setConfirm("hold")
+                    ? void act({ action: "resume" })
+                    : setConfirm({ action: "hold" })
                 }
               >
                 {run.status === "held"
@@ -577,7 +592,7 @@ function RunDetail({
               <button
                 className="danger"
                 disabled={busy}
-                onClick={() => setConfirm("stop")}
+                onClick={() => setConfirm({ action: "stop" })}
               >
                 Request stop
               </button>
@@ -754,7 +769,13 @@ function RunDetail({
                 <button
                   className="secondary"
                   disabled={busy || !!view.error}
-                  onClick={() => setConfirm("repropose")}
+                  onClick={() =>
+                    setConfirm({
+                      action: "repropose",
+                      expected_task_id: d.current,
+                      expected_revision: run.revision,
+                    })
+                  }
                 >
                   Replace unlaunched proposal
                 </button>
@@ -766,9 +787,9 @@ function RunDetail({
       {confirm && (
         <Modal
           title={
-            confirm === "stop"
+            confirm.action === "stop"
               ? "Request product stop"
-              : confirm === "hold"
+              : confirm.action === "hold"
                 ? "Hold ordinary scheduling"
                 : "Replace unlaunched proposal"
           }
@@ -778,17 +799,24 @@ function RunDetail({
             <strong>{d.goal?.objective || run.key}</strong>
           </p>
           <p>
-            {confirm === "stop"
+            {confirm.action === "stop"
               ? "Persist a stop request and ask the independent host executor to stop effects. The run remains stopping until authoritative settlement; closing this browser does not cancel the request."
-              : confirm === "hold"
+              : confirm.action === "hold"
                 ? "Prevent ordinary new task launches. This does not stop product exposure. Safety work continues."
-                : "The previous proposal will be cancelled. Its approval cannot authorize the replacement; new approval is required."}
+                : `Cancel task ${confirm.expected_task_id} at revision ${confirm.expected_revision}. The replacement requires new approval.`}
           </p>
+          {proposalChanged && (
+            <p className="notice error" role="alert">
+              The run changed. Close this dialog and review the current
+              proposal.
+            </p>
+          )}
           <button
-            className={confirm === "stop" ? "danger" : ""}
+            className={confirm.action === "stop" ? "danger" : ""}
+            disabled={proposalChanged}
             onClick={() => void act(confirm)}
           >
-            Confirm {confirm}
+            Confirm {confirm.action}
           </button>
         </Modal>
       )}

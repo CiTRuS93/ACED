@@ -8,6 +8,15 @@ import {
 } from "@testing-library/react";
 import { Console, Facts } from "./main";
 import { exposure, reference, requestKey, Run } from "./api";
+
+const context = {
+  csrf: "test",
+  projects: [{ id: "demo", label: "Demo" }],
+  demo: false,
+  approvals: false,
+  metrics: false,
+};
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -63,17 +72,7 @@ it("refreshes the selected run page without retaining previous-page statuses", a
         { status: 200 },
       );
     });
-  render(
-    <Console
-      context={{
-        csrf: "test",
-        projects: [{ id: "demo", label: "Demo" }],
-        demo: false,
-        approvals: false,
-        metrics: false,
-      }}
-    />,
-  );
+  render(<Console context={context} />);
   await screen.findByRole("button", { name: "First goal" });
   fireEvent.click(screen.getByRole("button", { name: "Next page" }));
   await screen.findByRole("button", { name: "Second goal" });
@@ -88,6 +87,63 @@ it("refreshes the selected run page without retaining previous-page statuses", a
     ).toBeInTheDocument(),
   );
   expect(fetcher.mock.calls.at(-1)?.[0]).toContain("after=5");
+});
+
+it("keeps replacement confirmation bound to the reviewed proposal", async ({
+  onTestFinished,
+}) => {
+  // jsdom doesn't implement native dialog opening.
+  if (!HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    });
+  }
+  const run = {
+    id: "run",
+    key: "Test goal",
+    status: "active",
+    step: "hypothesize",
+    cycle: 1,
+    revision: 2,
+    data: { current: "first", task: { status: "prepared" } },
+  };
+  const posts: unknown[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (options?.method === "POST") {
+      posts.push({ url, body: JSON.parse(String(options.body)) });
+    }
+    const list = { items: [{ seq: 1, run }], next: null };
+    return Response.json(String(url).startsWith("/api/runs?") ? list : run);
+  });
+  render(<Console context={context} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Test goal" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "Plan & evidence" }));
+  const replace = screen.getByRole("button", {
+    name: "Replace unlaunched proposal",
+  });
+  fireEvent.click(replace);
+  run.data.current = "second";
+  run.revision = 5;
+  fireEvent(document, new Event("visibilitychange"));
+  await screen.findByText(/The run changed/);
+  expect(
+    screen.getByText(/Cancel task first at revision 2/),
+  ).toBeInTheDocument();
+  const confirm = () =>
+    screen.getByRole("button", { name: "Confirm repropose" });
+  expect(confirm()).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+  fireEvent.click(replace);
+  fireEvent.click(confirm());
+  expect(posts).toEqual([
+    {
+      url: "/api/runs/run/actions/repropose",
+      body: { expected_task_id: "second", expected_revision: 5 },
+    },
+  ]);
 });
 
 it("creates unpredictable request keys without secure-context randomUUID", () => {
