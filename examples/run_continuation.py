@@ -43,10 +43,11 @@ async def demonstrate(directory: Path) -> None:
 
     # The fixture's accepted checkout is known. A real host must verify its checkout.
     current = replace(project, source_revision="source-2")
+    latest = run.data["learning"][-1]
     handoff = RunContinuation(
         previous_run_id=run.id,
         accepted_source=current.source_revision,
-        learning_references=("fixture:learning:2",),
+        learning_references=(latest["reference"],),
     )
     second, runner = setup(current)
     async with second as runtime:
@@ -66,11 +67,14 @@ async def demonstrate(directory: Path) -> None:
         assert task.run_id == follow_up.id and task.scope == "research"
         assert task.context["source_baseline"] == "source-2"
         (result,) = task.context["learning"]
-        assert result["reference"] == "fixture:learning:2"
+        assert result == latest
         assert task.context["continuity_source"]["run_id"] == run.id
         assert not task.context["research_candidates"]
         assert await runtime.store.verify_audit()
-        print(f"Research received {task.context['source_baseline']} and {result['reference']}")
+        print(
+            f"Research received {task.context['source_baseline']} "
+            f"and the result from cycle {result['cycle']}"
+        )
 
 
 if __name__ == "__main__":

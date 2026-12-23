@@ -203,6 +203,40 @@ async def fixture_client():
     return client, runtime, clock, infra, run, app
 
 
+async def test_reproposal_requires_the_reviewed_task_and_revision():
+    client, runtime, _, _, run, _ = await fixture_client()
+    async with runtime, aclosing(client):
+        path = f"/api/runs/{run.id}/actions/repropose"
+        first = await runtime.advance(run.id)
+        reviewed = {
+            "expected_task_id": first.data["current"],
+            "expected_revision": first.revision,
+        }
+        for invalid in (
+            {},
+            {"expected_task_id": first.data["current"]},
+            {"expected_revision": first.revision},
+            {**reviewed, "expected_revision": True},
+        ):
+            assert (await client.post(path, json=invalid)).status_code == 422
+        response = await client.post(path, json=reviewed)
+        assert response.status_code == 200
+        assert response.json()["data"]["current"] is None
+
+        replacement = await runtime.advance(run.id)
+        assert replacement.data["current"] != first.data["current"]
+        for stale in (
+            reviewed,
+            {**reviewed, "expected_revision": replacement.revision},
+            {**reviewed, "expected_task_id": replacement.data["current"]},
+        ):
+            assert (await client.post(path, json=stale)).status_code == 409
+        current = await runtime.inspect(run.id)
+        assert current.revision == replacement.revision
+        assert current.data["current"] == replacement.data["current"]
+        assert current.data["task"]["status"] == "prepared"
+
+
 async def test_approval_fingerprints_reproposal_and_uncertain_reply():
     client, runtime, clock, infra, run, _ = await fixture_client()
     async with aclosing(client):

@@ -84,6 +84,30 @@ async def test_exposure_requires_independent_stop_before_preparation():
     await runtime.close()
 
 
+@pytest.mark.parametrize("missing", [{"exposure_active": None}, {"zero_confirmed": False}])
+async def test_main_waits_for_explicit_zero_and_reuses_the_same_proposal(missing):
+    runtime, clock, runner, infra, _ = compose()
+    async with runtime:
+        run = await runtime.start(Goal("demo", "Learn"), key="uncertain-zero")
+        await drive(runtime, clock, run.id, target=Step.EXPERIMENT, scope="main_exposure")
+        safety = infra.safety
+
+        async def uncertain(*args):
+            return replace(await safety(*args), **missing)
+
+        infra.safety = uncertain
+        pending = await runtime.advance(run.id)
+        task_id = pending.data["current"]
+        assert task_id and task_id not in runner.starts and not infra.stop_requests
+        assert "confirmed zero" in pending.blocker
+
+        infra.safety = safety
+        launched = await runtime.advance(run.id)
+        assert launched.data["current"] == task_id
+        assert runner.starts.count(task_id) == 1
+        assert await runtime.store.verify_audit()
+
+
 @pytest.mark.parametrize("scope", ["preparation_canary", "main_exposure"])
 async def test_healthy_positive_exposure_past_closure_grace_requests_stop(tmp_path, scope):
     path = tmp_path / "overdue-exposure.sqlite3"

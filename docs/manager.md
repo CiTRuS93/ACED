@@ -226,6 +226,13 @@ Creation accepts an objective, project, idempotency key and optional verified
 `next` cursor. Mutation responses refresh inspection; conflicts require a refresh.
 Host errors return a bounded message without echoing secrets.
 
+To replace an unlaunched proposal, POST to `/api/runs/{id}/actions/repropose`
+with `expected_task_id` from the reviewed run's `data.current` and
+`expected_revision` from its top-level `revision`. The console captures both
+values when the confirmation dialog opens. Missing fields return HTTP 422.
+If either value has changed, the server returns HTTP 409 and preserves the
+current task. Refresh and review that proposal before confirming again.
+
 Hold prevents ordinary launches; it does not stop exposure. Stop persists intent and
 requests the existing independent executor. Acknowledgment is not confirmed zero,
 and stopping can remain nonterminal until effects and execution settle. Closing the

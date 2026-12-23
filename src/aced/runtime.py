@@ -36,7 +36,7 @@ from .models import (
     VerificationStatus,
     authorize,
 )
-from .store import ConflictError, Lease, Record, SQLiteStore
+from .store import ConflictError, Lease, Record, SQLiteStore, StaleLeaseError, StaleRevisionError
 from .transitions import transition
 from .workflow import (
     INSTRUCTIONS,
@@ -48,6 +48,7 @@ from .workflow import (
 )
 
 _TERMINAL = {"completed", "stopped"}
+_EXPOSURE_SCOPES = {"preparation_canary", "main_exposure", "disposition"}
 _ENDED = {AgentStatus.COMPLETED, AgentStatus.FAILED, AgentStatus.CANCELLED, AgentStatus.ABSENT}
 _T = TypeVar("_T")
 _OUTPUT_SCHEMA: dict[str, Any] = {
@@ -341,11 +342,21 @@ class Runtime:
     async def stop(self, run_id: str) -> Inspection:
         return await self._control(run_id, "stop")
 
-    async def repropose(self, run_id: str) -> Inspection:
-        """Replace an unlaunched proposal; it must obtain a new approval."""
+    async def repropose(
+        self,
+        run_id: str,
+        *,
+        expected_task_id: str | None = None,
+        expected_revision: int | None = None,
+    ) -> Inspection:
+        """Replace an unlaunched proposal, optionally bound to an operator's snapshot."""
         record = await self.store.get(run_id)
         principal = await self._principal("run:repropose", record.project_id)
         data = json_value(record.data)
+        if (expected_task_id is not None and expected_task_id != data.get("current")) or (
+            expected_revision is not None and expected_revision != record.revision
+        ):
+            raise ConflictError("proposal changed since review")
         if not data.get("current") or data["task"]["status"] != "prepared":
             raise ValueError("only an unlaunched proposal can be replaced")
         transition(Step(data["step"]), "reproposed")
@@ -401,7 +412,7 @@ class Runtime:
                 and safety.independent_stop_ready
                 and safety.observed_at <= now < safety.valid_until
             )
-            if not self._fresh_safe(safety) and not settled_diagnosis:
+            if not self._fresh_safe(safety, now) and not settled_diagnosis:
                 raise ValueError("fresh safe infrastructure status required")
             data["hold_requested"] = False
             if data["status"] == "held":
@@ -456,21 +467,37 @@ class Runtime:
         if lease is None:
             return await self.inspect(run_id)
         try:
-            await self._advance(await self.store.get(run_id), lease)
+            current = await self.store.get(run_id)
+            if current.data["status"] not in _TERMINAL:
+                await self._advance(current, lease)
         finally:
             await self.store.release(lease)
         return await self.inspect(run_id)
 
-    async def _save(self, record: Record, data: dict[str, Any], event: str, lease: Lease) -> Record:
+    async def _save(
+        self,
+        record: Record,
+        data: dict[str, Any],
+        event: str,
+        lease: Lease,
+        *,
+        valid_until: datetime | None = None,
+    ) -> Record:
         expected = transition(Step(record.data["step"]), event.rsplit(":", 1)[-1])
         if expected != data["step"]:
             raise ValueError("state change does not match transition registry")
         principal = await self._principal(
             "run:advance", record.project_id, set(data["read_claims"])
         )
-        return await self.store.save(
-            record, data, event, principal.subject, self.clock.now(), lease
-        )
+        now = self.clock.now()
+        if valid_until is not None and now >= valid_until:
+            # Authentication can outlast either grant. Keep the original result and
+            # any added evidence restrictions, discarding the uncommitted transition.
+            original = {**record.data, "read_claims": data["read_claims"]}
+            return await self._wait(
+                record, original, "evidence or handoff authority expired; refresh required", lease
+            )
+        return await self.store.save(record, data, event, principal.subject, now, lease)
 
     async def _wait(
         self,
@@ -480,7 +507,7 @@ class Runtime:
         lease: Lease,
         *,
         wake_at: str | None = None,
-    ) -> None:
+    ) -> Record:
         reason = reason[:500]
         comparison = json_value(data)
         previous = record.data.get("task", {}).get("authorization")
@@ -491,12 +518,12 @@ class Runtime:
         comparison["blocker"] = reason
         comparison["wake_at"] = record.data.get("wake_at")
         if comparison == record.data:
-            return
+            return record
         data["blocker"] = reason
         data["wake_at"] = wake_at or utc_text(
             self.clock.now() + timedelta(seconds=self._frozen_config(record).poll_seconds)
         )
-        await self._save(record, data, "waiting", lease)
+        return await self._save(record, data, "waiting", lease)
 
     def _frozen_config(self, record: Record) -> ProjectConfig:
         saved = record.data["config"]
@@ -529,8 +556,8 @@ class Runtime:
             ),
         )
 
-    def _fresh_safe(self, safety: SafetyStatus) -> bool:
-        now = self.clock.now()
+    @staticmethod
+    def _fresh_safe(safety: SafetyStatus, now: datetime) -> bool:
         return (
             safety.healthy
             and safety.independent_stop_ready
@@ -540,7 +567,7 @@ class Runtime:
 
     async def _advance(self, record: Record, lease: Lease) -> None:
         data = json_value(record.data)
-        now, config = self.clock.now(), self._frozen_config(record)
+        config = self._frozen_config(record)
         try:
             safety = await self._safety(record)
         except Exception as error:
@@ -551,13 +578,14 @@ class Runtime:
         else:
             assert safety is not None
             diagnostic = safety.reason or "fresh safety evidence unavailable"
+        # The host may have sampled the report during the awaited safety call.
+        now = self.clock.now()
         active_task = data.get("task", {})
         effectful_task = (
             data.get("current")
             and active_task.get("status") != "prepared"
             and active_task.get("task", {}).get("purpose") != "reconcile"
-            and active_task.get("task", {}).get("scope")
-            in {"preparation_canary", "main_exposure", "disposition"}
+            and active_task.get("task", {}).get("scope") in _EXPOSURE_SCOPES
         )
         settled = (
             data.get("cleanup_confirmed")
@@ -607,8 +635,16 @@ class Runtime:
                 and active_task.get("task", {}).get("context", {}).get("proposed_disposition")
                 == "promoted"
             )
+            between_experiments = (
+                data.get("canary_zero")
+                and data["scope"] == "main_exposure"
+                and not effectful_task
+                and not data.get("main_started")
+            )
             reopened = safety.observed_at <= now < safety.valid_until and (
-                settled or (data.get("experiment_zero") and not authorized_promotion)
+                settled
+                or between_experiments
+                or (data.get("experiment_zero") and not authorized_promotion)
             )
             overdue = closure_overdue and not authorized_promotion
             if reopened:
@@ -640,7 +676,7 @@ class Runtime:
         )
         if exposed and data["status"] != "stopping":
             safe = safety is not None and (
-                self._fresh_safe(safety)
+                self._fresh_safe(safety, now)
                 or (
                     safety.zero_confirmed
                     and safety.stop_reason == "normal_expiry"
@@ -682,8 +718,8 @@ class Runtime:
                 record, data, "correction limit exhausted; operator intervention required", lease
             )
             return
-        if data["scope"] in {"preparation_canary", "main_exposure", "disposition"} and (
-            safety is None or not self._fresh_safe(safety)
+        if data["scope"] in _EXPOSURE_SCOPES and (
+            safety is None or not self._fresh_safe(safety, now)
         ):
             await self._wait(record, data, diagnostic, lease)
             return
@@ -737,9 +773,12 @@ class Runtime:
             "canary_deadline",
             "experiment_started_at",
             "experiment_deadline",
+            "experiment_ended_at",
+            "main_started",
+            "readout_reference",
             "observability",
             "outcome",
-            "attempt_outcome",
+            "attempt_reason",
             "retained_source",
             "learning",
             "repair_context",
@@ -791,7 +830,13 @@ class Runtime:
                 "This is evidence-reading/reporting scope only; do not modify product source, "
                 "deploy, allocate exposure or repeat an uncertain action."
             )
-            context["previous_output"] = data.get("task", {}).get("result", {}).get("output", {})
+            previous = data["task"]
+            if previous["status"] == "cancelled":
+                # An unlaunched correction has no result. Its frozen input still
+                # points at the rejected task, even after repeated replacements.
+                context["previous_output"] = previous["task"]["context"]["previous_output"]
+            else:
+                context["previous_output"] = previous["result"]["output"]
         task = AgentTask(
             id=str(uuid4()),
             run_id=record.id,
@@ -946,16 +991,39 @@ class Runtime:
                     lease,
                 )
                 return
-            if task.scope in {"preparation_canary", "main_exposure", "disposition"}:
+            dispatch_until = min(approval.valid_until, task.deadline)
+            if task.scope in _EXPOSURE_SCOPES:
                 try:
                     safety = await self._safety(record)
                 except Exception:
                     safety = None
-                if safety is None or not self._fresh_safe(safety):
+                now = self.clock.now()
+                # An unlaunched proposal cannot account for active traffic. A
+                # fresh positive report overrides any earlier zero receipt.
+                if safety is not None and (
+                    safety.stop_required
+                    or (safety.exposure_active and safety.observed_at <= now < safety.valid_until)
+                ):
+                    request_stop(
+                        data, "failure", safety.reason or "unexpected exposure before dispatch"
+                    )
+                    record = await self._save(record, data, "stop_required", lease)
+                    await self._stopping(record, data, lease)
+                    return
+                if (
+                    safety is None
+                    or not self._fresh_safe(safety, now)
+                    or not safety.zero_confirmed
+                    or safety.exposure_active is not False
+                ):
                     await self._wait(
-                        record, data, "fresh protection and readiness required before launch", lease
+                        record,
+                        data,
+                        "fresh protection and confirmed zero required before launch",
+                        lease,
                     )
                     return
+                dispatch_until = min(dispatch_until, safety.valid_until)
             entry["status"] = "launching"
             data["cleanup_count" if task.purpose == "reconcile" else "task_count"] += 1
             record = await self._save(record, data, "task_dispatch_intent", lease)
@@ -963,11 +1031,11 @@ class Runtime:
             # the last boundary before dispatch, outside the SQLite transaction.
             await self._principal("run:advance", record.project_id, set(data["read_claims"]))
             record = await self._save(record, data, "dispatch_authorized", lease)
-            if self.clock.now() >= min(approval.valid_until, task.deadline):
+            if self.clock.now() >= dispatch_until:
                 entry["status"] = "prepared"
                 data["cleanup_count" if task.purpose == "reconcile" else "task_count"] -= 1
                 await self._wait(
-                    record, data, "authorization or proposal expired before dispatch", lease
+                    record, data, "authorization, proposal or safety expired before dispatch", lease
                 )
                 return
             try:
@@ -1064,6 +1132,7 @@ class Runtime:
                 wake_at=facts.get("wake_at"),
             )
             return True
+        valid_until = verification.valid_until
         if purpose != "settlement":
             principal = await self._principal(
                 "run:advance", record.project_id, set(data["read_claims"])
@@ -1080,6 +1149,12 @@ class Runtime:
             if not _authorized(approval, task, self.clock.now()):
                 await self._wait(record, data, "current handoff authority pending or denied", lease)
                 return True
+            valid_until = min(valid_until, approval.valid_until)
+        if self.clock.now() >= valid_until:
+            await self._wait(
+                record, data, "evidence expired during handoff; refresh required", lease
+            )
+            return True
         if (
             result is not None
             and result.output.get("outcome") == "blocked"
@@ -1110,6 +1185,7 @@ class Runtime:
                 task,
                 verification,
                 envelope_error or verification.reason or "handoff evidence rejected",
+                valid_until,
             )
             return True
         try:
@@ -1117,7 +1193,7 @@ class Runtime:
         except InvalidEvidence as error:
             if purpose == "settlement" and result is None:
                 return False
-            await self._correct(record, data, lease, task, verification, str(error))
+            await self._correct(record, data, lease, task, verification, str(error), valid_until)
             return True
         entry = updated["task"]
         if result is None and task.purpose == "reconcile" and entry.get("reservation_held"):
@@ -1160,7 +1236,7 @@ class Runtime:
             updated["attempt"] = 0
         if data.get("hold_requested") and updated["status"] == "active":
             updated["status"] = "held"
-        await self._save(record, updated, f"{task.step}:{event}", lease)
+        await self._save(record, updated, f"{task.step}:{event}", lease, valid_until=valid_until)
         return True
 
     async def _correct(
@@ -1171,6 +1247,7 @@ class Runtime:
         task: AgentTask,
         verification: Verification,
         reason: str,
+        valid_until: datetime,
     ) -> None:
         facts = verification.facts
         # Reporting-only correction still needs settled original effects. A
@@ -1195,7 +1272,7 @@ class Runtime:
         }
         data["wake_at"] = utc_text(self.clock.now())
         data["blocker"] = reason[:500]
-        await self._save(record, data, "correction_required", lease)
+        await self._save(record, data, "correction_required", lease, valid_until=valid_until)
 
     def _stop_request(self, record: Record, data: dict[str, Any]) -> StopRequest:
         if data.get("stop_request"):
@@ -1329,7 +1406,13 @@ class Runtime:
                 previous = next_checks.get(record.id)
                 if previous and previous[0] == record.revision and loop.time() < previous[1]:
                     continue
-                view = await self.advance(record.id)
+                try:
+                    view = await self.advance(record.id)
+                except (StaleLeaseError, StaleRevisionError):
+                    # Reload next pass. A durable launch intent must be observed,
+                    # never replayed, even if its reply raced an operator action.
+                    next_checks.pop(record.id, None)
+                    continue
                 if (
                     view.blocker
                     or view.data.get("task", {}).get("status") == "waiting"

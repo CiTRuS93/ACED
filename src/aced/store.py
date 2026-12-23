@@ -35,6 +35,10 @@ class StaleLeaseError(ConflictError):
     """A worker no longer owns an unexpired execution lease."""
 
 
+class StaleRevisionError(ConflictError):
+    """Another writer committed a newer revision of this run."""
+
+
 class NotFoundError(StoreError):
     """The requested run does not exist."""
 
@@ -625,6 +629,8 @@ class SQLiteStore:
             self._require_valid()
             row = self._get(id)
             self._record(row)
+            if row["status"] in {"completed", "stopped"}:
+                return None
             if row["lease_expires"] is not None and row["lease_expires"] > timestamp:
                 return None
             fence = row["fence"] + 1
@@ -667,13 +673,14 @@ class SQLiteStore:
             ):
                 raise StaleLeaseError("worker lease is expired or has been superseded")
             if (
-                row["revision"] != record.revision
-                or row["project_id"] != record.project_id
+                row["project_id"] != record.project_id
                 or row["request_key"] != record.key
                 or row["fingerprint"] != record.fingerprint
                 or row["resource_id"] != _resource(updated.data, record.project_id)
             ):
-                raise ConflictError("run identity, resource, or revision has changed")
+                raise ConflictError("run identity or resource has changed")
+            if row["revision"] != record.revision:
+                raise StaleRevisionError("run revision has changed")
             if updated.data == self._record(row).data:
                 return self._record(row)
             self._persist(updated, event, actor, now)
