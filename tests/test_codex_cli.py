@@ -505,7 +505,18 @@ def test_recorder_captures_bounded_streams_and_terminal_outcome(
     monkeypatch.setenv("TEST_MODE", mode)
     directory = tmp_path / "recording"
     directory.mkdir()
-    deadline = datetime.now(UTC) + timedelta(seconds=0.15 if mode == "timeout" else 5)
+    deadline = datetime.now(UTC) + timedelta(seconds=5)
+    if mode == "timeout":
+        # The recorder opens the event stream after spawning the real child.
+        # Slow setup must not turn an in-flight timeout into pre-launch cancellation.
+        class RecorderClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                if (directory / "events.jsonl").exists():
+                    return deadline
+                return deadline - timedelta(seconds=1)
+
+        monkeypatch.setattr("aced._cli_job.datetime", RecorderClock)
     _write(directory / "prompt.json", {"task_id": assignment.id})
     _write(directory / "schema.json", assignment.output_schema)
     _write(
@@ -532,6 +543,9 @@ def test_recorder_captures_bounded_streams_and_terminal_outcome(
     if mode == "ok":
         assert receipt["session_id"] == "session-1"
         assert receipt["token_usage"]["input_tokens"] == 10
+    elif mode == "timeout":
+        assert "task deadline exceeded" in receipt["reason"]
+        assert receipt["exit_code"] < 0
     else:
         assert receipt["reason"]
     assert (directory / "events.jsonl").stat().st_size <= 2048
