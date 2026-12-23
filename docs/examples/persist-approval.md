@@ -10,9 +10,9 @@ two separate Python child processes against one temporary SQLite database. The
 second recovers the same run, task, fingerprint and authorization reference, keeps
 waiting without launching an agent, then simulates the host approving that task.
 
-On Linux with Python 3.12+, run these commands from the ACED source folder.
-See the [first-run checklist](../README.md#first-run-checklist) for setup and
-platform requirements:
+On Linux with Python 3.12+, get the [ACED source on GitHub](https://github.com/CiTRuS93/ACED)
+and open the folder containing `pyproject.toml`. See the
+[first-run checklist](../README.md#first-run-checklist) for setup help.
 
 ```bash
 python -m venv .venv

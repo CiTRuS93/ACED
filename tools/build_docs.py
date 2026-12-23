@@ -81,11 +81,12 @@ def main() -> None:
             "repo_name": "GitHub repository",
             "edit_uri": "",
             "site_description": (
-                "Durable AI coding-agent workflows with verified evidence and human approvals."
+                "Run product experiments with coding agents in Python. Explore a 72-hour "
+                "synthetic A/B test with Codex or try an offline example with SQLite."
             ),
             "extra": {
                 "production": args.production,
-                "homepage_title": "ACED: Durable AI coding-agent workflows and product experiments",
+                "homepage_title": "ACED: Run product experiments with coding agents in Python",
             },
             "docs_dir": str(staging),
             "site_dir": str(output),
@@ -107,6 +108,7 @@ def main() -> None:
                         {"Recovery example": "docs/examples/resume-workflow.md"},
                         {"Approval example": "docs/examples/persist-approval.md"},
                         {"Synthetic experiment": "docs/examples/synthetic-experiment.md"},
+                        {"Context between runs": "docs/examples/run-continuation.md"},
                     ]
                 },
                 {
@@ -118,7 +120,7 @@ def main() -> None:
                         {"Qualification": "docs/roadmap.md"},
                     ]
                 },
-                {"Evidence": "docs/playground-example.md"},
+                {"Codex A/B test": "docs/playground-example.md"},
                 {"Contribute": "CONTRIBUTING.md"},
             ],
         }

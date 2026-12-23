@@ -42,6 +42,7 @@ mypy
 python examples/resume_workflow.py
 python examples/persist_approval.py
 python examples/synthetic_experiment.py
+python examples/run_continuation.py
 pytest --cov=aced --cov-branch --cov-fail-under=90
 python -m build
 aced --database :memory: conformance
@@ -49,9 +50,10 @@ aced --database :memory: conformance
 
 Run `uv lock --check` after packaging changes when available. CI targets Linux with
 Python 3.12/3.13. No live agent credentials are required by the ordinary test suite.
-The three documentation examples use disposable SQLite databases and deterministic
-fixtures; they check recovery, an approval wait across process exit, and retained
-experiment learning. Run them whenever their code or instructions change.
+The offline examples use disposable SQLite databases and deterministic fixtures.
+They check recovery, an approval wait across process exit, retained experiment
+learning and context transfer to a new run. Run them whenever their code or
+instructions change.
 
 Keep local databases, credentials, environments, build/coverage output, caches,
 temporary reviews, planning transcripts and checkpoint archives out of the public

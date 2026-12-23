@@ -10,9 +10,9 @@ separate main experiment, decision, and a second cycle that receives the previou
 source and learning. Every agent and product record in this example is a
 deterministic fixture, so it needs no agent account or served product.
 
-On Linux with Python 3.12+, run these commands from the ACED source folder.
-See the [first-run checklist](../README.md#first-run-checklist) for setup and
-platform requirements:
+On Linux with Python 3.12+, get the [ACED source on GitHub](https://github.com/CiTRuS93/ACED)
+and open the folder containing `pyproject.toml`. See the
+[first-run checklist](../README.md#first-run-checklist) for setup help.
 
 ```bash
 python -m venv .venv
@@ -61,6 +61,10 @@ read the dated [playground case study](../playground-example.md). That separatel
 maintained host is distinct from this portable fixture. The [runtime guide](../runtime.md)
 explains embedding ACED; the [integration guide](../integrations.md) describes the
 authoritative evidence and independent stopping that a host must supply.
+
+For a **new goal** after the experiment finishes, try
+[passing one result to a new coding agent run](run-continuation.md).
+That example reopens SQLite and checks the next task's context.
 
 ## If your own experiment does not advance
 

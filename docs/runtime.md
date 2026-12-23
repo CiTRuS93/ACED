@@ -233,6 +233,8 @@ Core verifies terminal settlement, the same resource and exact configured/accept
 source, authenticates the prior evidence claims, and derives the selected records
 from the stored history. The frozen handoff includes prior revision/digest lineage;
 no caller-supplied transcript or invented learning is accepted.
+[Run the Python handoff example](examples/run-continuation.md) to inspect the
+first research task after reopening SQLite.
 
 ## Storage
 

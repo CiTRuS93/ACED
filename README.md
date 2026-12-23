@@ -2,21 +2,22 @@
 
 **Agentic Continuous Experimentation and Development**
 
-ACED is an open-source Python library that helps coding agents run product
-experiments. It records work before launch, waits for approvals and verified
-results, and carries the accepted code and lessons into the next experiment.
+ACED is an open-source Python library for running product experiments with
+coding agents. It saves progress in SQLite so an agent can exit while it waits
+for approval or results. The next task picks up the accepted code and findings.
+
+**[Run the Python-only example](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/synthetic-experiment.md)** ·
+[How Codex ran a 72-hour A/B test on a simulated store](https://github.com/CiTRuS93/ACED/blob/main/docs/playground-example.md)
 
 ## Run product experiments with coding agents
 
-**[Run the Python-only example](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/synthetic-experiment.md)**
+Try two simulated cycles on Linux with Python 3.12+. See the canary close
+before the main experiment starts and check what the second cycle learned.
+No agent account, credentials, Node or product connection required.
 
-See two simulated experiment cycles, with a separate canary and main
-experiment, and inspect what the second cycle learned from the first. On Linux,
-you need Python 3.12+ and a source checkout, but no Node, agent account,
-credentials, or product connection. The [first-run checklist](https://github.com/CiTRuS93/ACED/blob/main/docs/README.md#first-run-checklist)
-covers cloning or downloading the source ZIP.
-
-From the source folder:
+[Get the source](https://github.com/CiTRuS93/ACED) with Git or download the ZIP
+([setup help](https://github.com/CiTRuS93/ACED/blob/main/docs/README.md#first-run-checklist)).
+From the ACED folder:
 
 ```bash
 python3 -m venv .venv
@@ -44,6 +45,7 @@ operation are qualified. Fixture tests do not establish live integration safety.
 
 - **A launch response was lost:** [recover the original task](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/resume-workflow.md) without launching it twice.
 - **An approval must survive a restart:** [preserve a pending approval](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/persist-approval.md) and recheck it with the host.
+- **A new goal needs one previous result:** [pass context between coding agent runs](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/run-continuation.md) without replaying a chat.
 - **You want to embed ACED:** see the [complete offline Python example](https://github.com/CiTRuS93/ACED/blob/main/docs/runtime.md#run-an-offline-example).
 - **You prefer a browser:** try the optional offline manager demo below.
 
@@ -100,6 +102,7 @@ Each uses a fresh temporary database and checks its result:
 | Resume an interrupted agent workflow without a duplicate launch | `.venv/bin/python examples/resume_workflow.py` | [Recovery](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/resume-workflow.md) |
 | Preserve an approval wait across process restarts | `.venv/bin/python examples/persist_approval.py` | [Approvals](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/persist-approval.md) |
 | Complete a synthetic product experiment and retain learning | `.venv/bin/python examples/synthetic_experiment.py` | [Experiment](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/synthetic-experiment.md) |
+| Pass a selected result to a new coding agent run | `.venv/bin/python examples/run_continuation.py` | [Context handoff](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/run-continuation.md) |
 
 These are deterministic fixtures. For real agent execution against a dummy product,
 read the [72-hour storefront experiment](https://github.com/CiTRuS93/ACED/blob/main/docs/playground-example.md):

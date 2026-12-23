@@ -10,9 +10,9 @@ retains the original task intent in SQLite and observes its execution on recover
 This example reopens the coordinator after that uncertainty and checks that the
 original task completes with exactly one invocation.
 
-On Linux with Python 3.12+, run these commands from the ACED source folder.
-See the [first-run checklist](../README.md#first-run-checklist) for setup and
-platform requirements:
+On Linux with Python 3.12+, get the [ACED source on GitHub](https://github.com/CiTRuS93/ACED)
+and open the folder containing `pyproject.toml`. See the
+[first-run checklist](../README.md#first-run-checklist) for setup help.
 
 ```bash
 python -m venv .venv
