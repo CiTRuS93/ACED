@@ -148,6 +148,7 @@ footer{margin:37px auto 30px;font-size:14px;border-top:1px solid var(--line);pad
 <div><a href="{{ home }}docs/playground-example/">Case study</a><a href="https://github.com/CiTRuS93/ACED">GitHub</a></div>
 </nav>
 <main>
+{% if not offline and config.extra.production %}{% include "analytics.html" %}{% endif %}
 {% if not offline and not config.extra.production %}
 <p class="note">Local documentation preview</p>
 {% endif %}

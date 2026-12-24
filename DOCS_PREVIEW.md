@@ -4,9 +4,32 @@ The site uses the README, contribution guide, tracked Markdown under `docs/` and
 the replay template in `site_theme/`. The build stages public files in a temporary directory
 and uses MkDocs' bundled theme and local search. It does not edit the sources or
 include untracked files, runtime databases, or private notes. Code references link
-to GitHub. No analytics or CDN assets are loaded.
+to GitHub. The preview, offline replay and 404 page contain no analytics.
 
-### Experiment downloads
+## Optional analytics on the public site
+
+Only the production pages hosted under `https://citrus93.github.io/ACED/`
+offer analytics. The shared `site_theme/analytics.html` template loads the Google
+tag only after an explicit opt-in. Visitors can change their choice through
+**Analytics settings**. The browser stores the choice under `aced.analytics.v1`.
+Keep enhanced measurement off in the web stream to avoid duplicate click
+events. Keep advertising features disabled.
+
+Use GA4 landing page and session source/medium to evaluate external visits.
+Use page path and event name to compare interactions across the three resources.
+
+| Event | Meaning |
+| --- | --- |
+| `github_click` | A link to the ACED repository was clicked |
+| `asset_click` | A file link was clicked, with its basename in `file_name` |
+| `replay_step` | A visitor used replay navigation |
+| `calculator_use` | A calculator field changed, without recording its value |
+
+These counts cover consenting browsers only. A click does not establish a completed
+download or a visit to GitHub. Referrers may be missing. Test with an intercepted
+tag request and a local build to avoid sending test traffic to the property.
+
+## Experiment downloads
 
 Both builds generate `docs/experiments/ACED-experiment-kit.zip` from the named
 files in `examples/experiment_kit/`, the tracked timeline graphics, the repository

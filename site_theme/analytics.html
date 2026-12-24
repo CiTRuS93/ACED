@@ -1,0 +1,129 @@
+{# Shared by the production documentation and the interactive replay. #}
+<aside id="aced-privacy" aria-label="Analytics preferences" hidden>
+  <button id="aced-settings" type="button" hidden>Analytics settings</button>
+  <details id="aced-policy">
+    <summary>Analytics privacy policy</summary>
+    <p>ACED uses optional Google Analytics reports to learn which guides help readers
+    and where visits come from. Declining keeps all documentation and downloads available.
+    We store your choice in this browser until you change it or clear site data.</p>
+    <p>If you allow analytics, your browser connects to Google and uses first-party
+    cookies to distinguish visits. We set a 90-day cookie lifetime. Google receives
+    browser and device information, the page path, the referring site when available,
+    and interaction events. These include the names of files you click, clicks to
+    GitHub and use of the calculator and replay. We do not include calculator inputs
+    in events. Advertising features are disabled.</p>
+    <p>To stop future collection, choose Decline in Analytics settings. This does not
+    remove events already sent. You can clear stored preferences and cookies in your
+    browser. See <a href="https://policies.google.com/technologies/partner-sites">how Google processes data</a>
+    and the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement for GitHub hosting</a>.</p>
+  </details>
+  <div id="aced-choice">
+    <strong>Allow optional analytics?</strong>
+    <p>With your permission, Google Analytics uses cookies to measure page views,
+    referring sites, file and GitHub clicks, and use of the replay and calculator.
+    We keep your choice in this browser. Change it anytime in Analytics settings.
+    <a href="https://policies.google.com/technologies/partner-sites">How Google uses data</a></p>
+    <button id="aced-no" type="button">Decline</button>
+    <button id="aced-yes" type="button">Allow analytics</button>
+  </div>
+</aside>
+<style>
+  #aced-privacy { width:100%; margin:8px auto; font-size:14px; color:#143649; }
+  #aced-policy { display:inline-block; vertical-align:middle; max-width:100%; padding:5px 0; border:0; }
+  #aced-policy summary { cursor:pointer; color:#075985; font-weight:500; }
+  #aced-policy[open] { display:block; }
+  #aced-policy p { max-width:95ch; margin:10px 0; }
+  #aced-choice { padding:14px; background:#eef7f5; border:1px solid #bad8d4; border-radius:8px; }
+  #aced-choice p { margin:4px 0 8px; max-width:95ch; }
+  #aced-privacy button { font:inherit; cursor:pointer; border:1px solid #316767;
+    background:white; color:#064f4c; border-radius:6px; padding:6px 10px; margin:3px 4px 3px 0; }
+  #aced-privacy #aced-settings { border:0; background:transparent; text-decoration:underline; padding:3px; }
+</style>
+<script>
+(() => {
+  const root = 'https://citrus93.github.io/ACED/';
+  if (!location.href.startsWith(root)) return;
+  const id = 'G-GGDGWCESPB';
+  const key = 'aced.analytics.v1';
+  const ui = document.getElementById('aced-privacy');
+  const panel = document.getElementById('aced-choice');
+  const settings = document.getElementById('aced-settings');
+  const deny = document.getElementById('aced-no');
+  const allow = document.getElementById('aced-yes');
+  let enabled = false;
+  let saved;
+  try { saved = localStorage.getItem(key); } catch { /* Default to no tracking. */ }
+  function show(open) {
+    settings.hidden = open;
+    panel.hidden = !open;
+  }
+  ui.hidden = false;
+  show(saved !== 'yes' && saved !== 'no');
+  settings.onclick = () => { show(true); deny.focus(); };
+
+  function tag() { window.dataLayer.push(arguments); }
+  function start() {
+    if (enabled) return;
+    enabled = true;
+    window.dataLayer = window.dataLayer || [];
+    tag('consent', 'default', {
+      analytics_storage:'granted', ad_storage:'denied',
+      ad_user_data:'denied', ad_personalization:'denied'
+    });
+    tag('js', new Date());
+    // Keep URL parameters, fragments, referrer paths and input values out of events.
+    let referrer = '';
+    try { referrer = new URL(document.referrer).origin + '/'; } catch { /* direct */ }
+    tag('config', id, {
+      page_location:location.origin + location.pathname, page_referrer:referrer,
+      cookie_prefix:'aced', cookie_path:'/ACED/', cookie_domain:'none',
+      cookie_expires:90 * 86400, cookie_update:false,
+      allow_google_signals:false, allow_ad_personalization_signals:false
+    });
+    const script = document.createElement('script');
+    script.async = true;
+    script.referrerPolicy = 'origin';
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(script);
+  }
+  function choose(value) {
+    try { localStorage.setItem(key, value); } catch { /* Current page only. */ }
+    show(false);
+    settings.focus();
+    if (value === 'yes') return start();
+    if (enabled) {
+      enabled = false;
+      window['ga-disable-' + id] = true;
+      tag('consent', 'update', {analytics_storage:'denied'});
+      for (const cookie of document.cookie.split(';')) {
+        const name = cookie.trim().split('=')[0];
+        if (/^aced_+ga(?:_|$)/.test(name)) {
+          document.cookie = name + '=; Path=/ACED/; Max-Age=0; Secure';
+        }
+      }
+      location.reload();
+    }
+  }
+  allow.onclick = () => choose('yes');
+  deny.onclick = () => choose('no');
+  window.addEventListener('storage', e => {
+    if ((e.key === key || e.key === null) && enabled && e.newValue !== 'yes') choose('no');
+  });
+  if (saved === 'yes') start();
+  document.addEventListener('click', e => {
+    if (!enabled || !e.isTrusted) return;
+    if (e.target.closest('#steps button, #prev, #next')) tag('event', 'replay_step');
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const url = new URL(link.href);
+    if (url.origin === 'https://github.com' && /^\/CiTRuS93\/ACED(?:\/|$)/i.test(url.pathname)) {
+      tag('event', 'github_click');
+    } else if (url.href.startsWith(root) && /\.(zip|png|svg|csv|json|py)$/i.test(url.pathname)) {
+      tag('event', 'asset_click', {file_name:url.pathname.split('/').pop()});
+    }
+  }, true);
+  document.addEventListener('change', e => {
+    if (enabled && e.isTrusted && e.target.matches('#calculator input')) tag('event', 'calculator_use');
+  });
+})();
+</script>

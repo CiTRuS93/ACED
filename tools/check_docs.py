@@ -111,6 +111,11 @@ def main() -> None:
             errors.append(f"{path}: duplicate descriptions")
         if REPOSITORY not in page.links:
             errors.append(f"{path}: missing direct repository link")
+        analytics = args.production and path.name != "404.html"
+        if ("aced-privacy" in page.ids) != analytics:
+            errors.append(f"{path}: unexpected analytics settings visibility")
+        if not analytics and "googletagmanager.com" in path.read_text(encoding="utf-8"):
+            errors.append(f"{path}: analytics must be absent from previews and errors")
         if page.remote_assets:
             errors.append(f"{path}: external asset")
         if args.production:

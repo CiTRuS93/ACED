@@ -122,6 +122,8 @@ class ExperimentKitTests(unittest.TestCase):
                 replay = archive.read("ACED-replay.html")
                 self.assertIn(b"URL.createObjectURL", replay)
                 self.assertNotIn(b"../../../examples/", replay)
+                self.assertNotIn(b"googletagmanager.com", replay)
+                self.assertNotIn(b"aced-privacy", replay)
 
             for command, expected_output in [
                 (["-m", "unittest", "test_timeline.py"], "OK"),
