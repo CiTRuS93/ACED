@@ -41,6 +41,25 @@ operation are qualified. Fixture tests do not establish live integration safety.
 [Documentation website](https://citrus93.github.io/ACED/) ·
 [GitHub repository](https://github.com/CiTRuS93/ACED)
 
+## Prepare your product
+
+After installing ACED, point it at your product checkout. The first command
+previews a local scan. The second walks you through the goal, metric, constraints
+and optional planning assistant.
+
+```bash
+.venv/bin/aced init /path/to/product --dry-run
+.venv/bin/aced init /path/to/product
+```
+
+Choose `none` for local setup or select `codex`, `claude`, `cursor` or `opencode`.
+ACED creates a checklist, a draft plan and a Python host starter outside the
+checkout. The scan runs no product scripts. An assistant receives labels and your
+inputs by default. Share reviewed files only with explicit `--include-source` flags.
+
+See [guided setup and verification](https://github.com/CiTRuS93/ACED/blob/main/docs/integrations.md#prepare-a-product-with-aced-init)
+for CLI requirements, automation and the remaining staging checks.
+
 ## Choose your first check
 
 - **A launch response was lost:** [recover the original task](https://github.com/CiTRuS93/ACED/blob/main/docs/examples/resume-workflow.md) without launching it twice.

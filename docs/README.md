@@ -88,6 +88,9 @@ The browser demo has additional Node/build requirements, described in its
 
 ## After the first check
 
+- Preview a product with `.venv/bin/aced init /path/to/product --dry-run`. Follow the
+  [guided setup](integrations.md#prepare-a-product-with-aced-init) for the local
+  checklist, optional planning assistant and host starter.
 - Read the [Python composition example](runtime.md#run-an-offline-example) to see
   how the runtime, identity provider, infrastructure and runner fit together.
 - Follow the [host integration guide](integrations.md) before replacing fixtures:

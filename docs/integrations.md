@@ -6,6 +6,116 @@ host owns identity, permissions, trusted records, statistics, process supervisio
 independently available monitoring/stopping. No second lifecycle or general tool broker
 belongs in the adapter.
 
+## Prepare a product with aced init
+
+Install the [core](README.md#first-run-checklist) in a trusted environment outside
+the product. The examples use Linux, Python 3.12+ and an activated virtual environment.
+
+### 1. Inspect the checkout locally
+
+```bash
+aced init /work/shop --dry-run
+```
+
+The default path is the current directory. Preview mode writes no kit, needs no
+goal and never calls an agent. Add `--json` for the full inventory and suggested
+steps. ACED looks for supported source files, dependency manifests, tests,
+GitHub Actions and GitLab CI. It reads the current tree, including untracked
+files, without importing the product or running its scripts. A Git HEAD hint can
+differ from the local contents.
+
+For example, a PostHog dependency suggests a place to check analytics. A flag API
+call suggests a place to review assignment. Neither proves that exposure and
+outcome events join correctly. Each of checks, analytics, assignment, deployment,
+monitoring, rollback and approvals gets a `review` or `not_detected` status.
+Check custom services and controls outside the repository yourself.
+
+The scan skips links, common dependency, generated and sensitive paths, most
+hidden files and unsupported filenames. It limits traversal to 12,000 entries
+and ten directory levels, with 128 KiB per file and 16 MiB overall. A partial
+scan reports `truncated`. Narrow the path to one service if helpful.
+
+### 2. Choose how to prepare the integration
+
+Run `aced init /work/shop` in a terminal. Enter a goal, a metric and any constraint.
+Choose a planner and review the destination before continuing. Press Enter at the
+planner prompt for offline setup. The default confirmation is **no**.
+
+| Option | Required executable | Planning mode |
+| --- | --- | --- |
+| `--agent none` | None | Local checklist only |
+| `--agent codex` | `codex` and Git | Read-only |
+| `--agent claude` | `claude` | Plan |
+| `--agent cursor` | `agent` | Ask |
+| `--agent opencode` | `opencode` | Plan |
+
+For a model call, install and sign in to the selected [CLI](agent-clis.md) outside
+the product. Use trusted executable and configuration paths. ACED passes a limited
+environment including home and configuration locations. It does not forward
+shell API keys. The CLI can use your account quota. It starts in a fresh temporary
+workspace and receives the goal, metric, constraints, fixed stack and capability
+labels, suggested check names and scan completeness. Keep secrets out of inputs.
+Your host still controls CLI permissions, credentials, plugins and isolation.
+
+For custom controls you can also supply files for the selected planner to read.
+
+```bash
+aced init /work/shop --agent claude --include-source src/assignment.ts
+```
+
+**Review each file before sharing it.** The prompt includes its relative path
+and full contents without redaction. Repeat `--include-source` for up to eight
+distinct supported UTF-8 files totaling at most 32 KiB. Use exact paths relative
+to the scan root. The draft records shared filenames. Check model responses for
+sensitive information before circulating the plan. The agent's notes are advisory.
+
+For unattended **preparation**, provide both goal and metric. Each constraint can
+have its own flag. This example is independent of the interactive examples.
+
+```bash
+aced init /work/shop --non-interactive --agent none \
+  --goal "Improve checkout completion" --metric checkout_completed \
+  --constraint "Synthetic staging traffic only" --constraint "Preserve prices" \
+  --output /work/shop-review
+python /work/shop-review/host.py --check
+```
+
+`--json` and piped input also disable prompts. A normal run writes the kit,
+including when `--json` is set. Use `--dry-run --json` to preview. An explicit
+agent selection makes one planning request with a default timeout of 180 seconds
+(`--timeout` accepts 1–3600). Missing executables, failed requests and invalid
+structured output stop generation. Check the selected CLI or retry with
+`--agent none`. ACED never silently switches providers.
+
+### 3. Review the generated files
+
+The default directory is `/work/shop-aced` for `/work/shop`. For a service within
+a Git checkout the default sits beside the checkout. Use a new directory outside
+the checkout with an existing parent. ACED refuses to overwrite an earlier kit.
+
+- **INTEGRATION.md** lists evidence paths, work to do and a check for each step.
+  Start with the detected checks and confirm their names against trusted CI.
+- **plan.json** holds the goal, metric, constraints, inventory, steps and optional
+  advice. Treat it as a review draft. It grants no authority to run a task.
+- **host.py** contains a Python starter. Run `python host.py --check` in the kit
+  to validate basic draft fields and exercise synthetic ACED conformance.
+
+### 4. Connect a staging host
+
+Implement `ProductInfrastructure.authorize`, `read_evidence`, `safety` and
+`request_stop` against trusted systems. The defaults deny dispatch, report
+unknown evidence and cannot confirm safety or deliver a stop. Supply the
+reviewed inputs below to `compose()`, including a verified baseline, check IDs,
+an approved `ExperimentPlan`, trusted identity, registered runners and a durable
+database outside the checkout. Choose the development runner with `agent=`
+if it differs from the planner or you prepared the draft offline.
+
+The starter returns a runtime and goal without launching work. Rehearse permissions,
+assignment, measurement, independent stopping and recovery in isolation before
+attempting a bounded staging cycle. A passing `--check` covers only the draft
+and synthetic fixtures. Follow the [qualification sequence](designs/new-user-onboarding.md)
+to test the actual integration.
+
 ## Example availability
 
 Start with the included [offline manager demo](manager.md#offline-demonstration) or
